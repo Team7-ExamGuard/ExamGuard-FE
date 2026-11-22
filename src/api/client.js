@@ -7,10 +7,11 @@ const isMockEnabled = () => import.meta.env.VITE_USE_MOCK === "true";
 
 // 서버 응답 에러를 화면에서 구분하기 쉽게 status + code로 통일
 export class ApiError extends Error {
-  constructor(status, code, message) {
+  constructor(status, code, message, details = null) {
     super(message || code);
     this.status = status; // HTTP 상태 (0 = 네트워크 오류)
     this.code = code; // 서버 에러 코드 (예: "INVALID_CREDENTIALS")
+    this.details = details; // VALIDATION_ERROR면 필드별 메시지 { title: "...", ... }
   }
 }
 
@@ -22,9 +23,23 @@ export const setUnauthorizedHandler = (fn) => {
   onUnauthorized = fn;
 };
 
-function toError(path, status, data) {
+// 백엔드는 모든 응답을 공통 형식으로 감싼다 (mock도 같은 형식)
+//   성공: { isSuccess: true,  code: "OK",          message, result }
+//   실패: { isSuccess: false, code: "EXAM_CLOSED", message, result? }
+// 공통 형식이 아닌 응답(게이트웨이 502·503 HTML 등)은 body가 null로 들어온다.
+function toError(path, status, body) {
   if (status === 401 && path !== LOGIN_PATH) onUnauthorized?.();
-  return new ApiError(status, data?.code, data?.message);
+  if (!body?.code) {
+    return status >= 500
+      ? new ApiError(status, "SERVER_ERROR", "서버에 일시적인 문제가 있습니다.")
+      : new ApiError(status, "HTTP_ERROR", `요청을 처리하지 못했습니다. (${status})`);
+  }
+  return new ApiError(status, body.code, body.message, body.result ?? null);
+}
+
+// 성공 응답에서 화면이 쓸 데이터(result)만 꺼낸다. result가 없는 응답은 null
+function unwrap(body) {
+  return body?.result ?? null;
 }
 
 // 서버 시각 - 클라이언트 시각 (ms). 응답의 Date 헤더로 갱신한다.
@@ -44,7 +59,7 @@ export async function request(method, path, body) {
     const res = await mockRequest(method, path, body, user?.accessToken);
     updateServerTime(res.headers.date);
     if (res.status >= 400) throw toError(path, res.status, res.body);
-    return res.body;
+    return unwrap(res.body);
   }
 
   const headers = { "Content-Type": "application/json" };
@@ -63,9 +78,9 @@ export async function request(method, path, body) {
 
   updateServerTime(res.headers.get("Date"));
 
-  const data = res.status === 204 ? null : await res.json().catch(() => null);
-  if (!res.ok) throw toError(path, res.status, data);
-  return data;
+  const resBody = res.status === 204 ? null : await res.json().catch(() => null);
+  if (!res.ok) throw toError(path, res.status, resBody);
+  return unwrap(resBody);
 }
 
 export const api = {

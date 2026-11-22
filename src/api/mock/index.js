@@ -16,8 +16,14 @@ import {
 const DELAY_MS = import.meta.env.MODE === "test" ? 0 : 300;
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const ok = (body, status = 200) => ({ status, body });
-const fail = (status, code, message) => ({ status, body: { code, message } });
+// 백엔드 공통 응답 형식과 똑같이 감싼다 (client.js가 result를 꺼냄)
+const ok = (result, status = 200) => ({
+  status,
+  body: status === 201
+    ? { isSuccess: true, code: "CREATED", message: "생성되었습니다.", result }
+    : { isSuccess: true, code: "OK", message: "요청에 성공했습니다.", result },
+});
+const fail = (status, code, message) => ({ status, body: { isSuccess: false, code, message } });
 const nowIso = () => new Date().toISOString();
 
 // ---------- 공통 ----------
