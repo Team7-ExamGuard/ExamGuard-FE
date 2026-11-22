@@ -20,10 +20,11 @@ jobs:
       # package-lock.json 그대로 설치
       - run: npm ci
 
-      - run: npm test -- --watchAll=false
+      - run: npm run lint
 
-      # GitHub Actions는 CI=true라 ESLint 경고도 빌드 실패로 처리됨
+      - run: npm test
+
       # .env는 git에 없으므로 mock 설정을 직접 지정
       - run: npm run build
         env:
-          REACT_APP_USE_MOCK: "true"
+          VITE_USE_MOCK: "true"

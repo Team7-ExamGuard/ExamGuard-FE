@@ -1,3 +1,4 @@
+import { beforeEach, expect, test, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import App from "./App";
 import { api } from "./api/client";
@@ -6,7 +7,7 @@ const setUser = (user) => localStorage.setItem("user", JSON.stringify(user));
 
 beforeEach(() => {
   localStorage.clear();
-  process.env.REACT_APP_USE_MOCK = "true";
+  vi.stubEnv("VITE_USE_MOCK", "true");
 });
 
 test("비로그인 상태면 로그인 화면을 보여준다", () => {

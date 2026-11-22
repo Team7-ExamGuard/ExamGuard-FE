@@ -13,7 +13,7 @@ import {
   generateCode,
 } from "./db";
 
-const DELAY_MS = process.env.NODE_ENV === "test" ? 0 : 300;
+const DELAY_MS = import.meta.env.MODE === "test" ? 0 : 300;
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const ok = (body, status = 200) => ({ status, body });
