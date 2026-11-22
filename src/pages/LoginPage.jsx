@@ -49,7 +49,7 @@ export default function LoginPage({ onLogin, notice }) {
         <button type="submit" className="btn btn-primary" disabled={loading}>
           {loading ? "로그인 중..." : "로그인"}
         </button>
-        {process.env.REACT_APP_USE_MOCK === "true" && (
+        {import.meta.env.VITE_USE_MOCK === "true" && (
           <p className="hint">mock 계정: student1 / 1234, admin / 1234</p>
         )}
       </form>

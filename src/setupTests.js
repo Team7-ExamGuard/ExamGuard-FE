@@ -1,9 +1,7 @@
-// jest-dom adds custom jest matchers for asserting on DOM nodes.
-// allows you to do things like:
-// expect(element).toHaveTextContent(/react/i)
-// learn more: https://github.com/testing-library/jest-dom
-import '@testing-library/jest-dom';
+// toBeInTheDocument() 같은 DOM 매처를 Vitest의 expect에 추가
+import "@testing-library/jest-dom/vitest";
+import { cleanup } from "@testing-library/react";
+import { afterEach } from "vitest";
 
-// react-router 7이 쓰는 TextEncoder가 CRA의 jsdom에는 없어서 채워 넣음
-import { TextDecoder, TextEncoder } from "util";
-Object.assign(global, { TextEncoder, TextDecoder });
+// Vitest는 전역 afterEach를 쓰지 않으므로 테스트마다 렌더링한 화면을 직접 정리
+afterEach(() => cleanup());

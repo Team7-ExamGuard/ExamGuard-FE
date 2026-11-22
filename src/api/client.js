@@ -1,9 +1,9 @@
 import { getJSON, STORAGE_KEYS } from "../utils/storage";
 import { mockRequest } from "./mock";
 
-const BASE_URL = process.env.REACT_APP_API_BASE_URL || "";
+const BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 // 요청 때마다 읽는다 (테스트에서 바꿀 수 있도록)
-const isMockEnabled = () => process.env.REACT_APP_USE_MOCK === "true";
+const isMockEnabled = () => import.meta.env.VITE_USE_MOCK === "true";
 
 // 서버 응답 에러를 화면에서 구분하기 쉽게 status + code로 통일
 export class ApiError extends Error {
