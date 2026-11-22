@@ -6,9 +6,10 @@ const STUDENT = "mock-token-student1";
 const ADMIN = "mock-token-admin";
 const MIN = 60 * 1000;
 
+// 성공이면 result, 실패면 { isSuccess, code, message }를 data로 돌려준다
 const call = async (method, path, body, token) => {
-  const { status, body: data } = await mockRequest(method, path, body, token);
-  return { status, data };
+  const { status, body: res } = await mockRequest(method, path, body, token);
+  return { status, data: res.isSuccess ? res.result : res };
 };
 
 beforeEach(() => resetMockDb());
