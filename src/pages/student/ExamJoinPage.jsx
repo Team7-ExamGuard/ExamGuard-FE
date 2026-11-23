@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { joinExam } from "../../api/studentExam";
+import ErrorMessage from "../../components/ErrorMessage";
 
 // 입장 실패 사유별 안내 (서버 에러 코드 기준)
 const JOIN_ERRORS = {
@@ -41,25 +42,25 @@ export default function ExamJoinPage() {
   return (
     <main className="join">
       <form className="card join-card" onSubmit={handleSubmit}>
-        <h1>시험 코드 입력</h1>
-        <p className="hint">선생님께 받은 시험 코드를 입력하세요.</p>
-        <label>
-          시험 코드
-          <input
-            className="code-input"
-            value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase())}
-            placeholder="예: AB12CD"
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            maxLength={20}
-            autoFocus
-          />
-        </label>
-        {error && <p className="error" role="alert">{error}</p>}
-        <button type="submit" className="btn btn-primary" disabled={loading}>
-          {loading ? "입장 중..." : "입장"}
+        <div className="card-title">
+          <h1>시험 코드 입력</h1>
+          <p>관리자에게 받은 6자리 시험 코드를 입력하세요.</p>
+        </div>
+        <input
+          className="code-input"
+          aria-label="시험 코드"
+          value={code}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
+          placeholder="A1B2C3"
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          maxLength={20}
+          autoFocus
+        />
+        <ErrorMessage>{error}</ErrorMessage>
+        <button type="submit" className="btn btn-primary btn-block" disabled={loading}>
+          {loading ? "입장 중..." : "입장하기"}
         </button>
         {import.meta.env.VITE_USE_MOCK === "true" && (
           <p className="hint">mock 코드: OPEN01(진행 중), WAIT01(시작 전), DONE01(종료)</p>

@@ -1,0 +1,14 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="icon/examguard-symbol">
+<path id="Vector" d="M16 2L27 6V15C27 22 22.25 27.25 16 30C9.75 27.25 5 22 5 15V6L16 2Z" fill="url(#paint0_linear_0_21)"/>
+<path id="Vector_2" d="M20.875 10H11.125C10.5037 10 10 10.5037 10 11.125C10 11.7463 10.5037 12.25 11.125 12.25H20.875C21.4963 12.25 22 11.7463 22 11.125C22 10.5037 21.4963 10 20.875 10Z" fill="#F2F0EF" fill-opacity="0.55"/>
+<path id="Vector_3" d="M16.375 14.75H11.125C10.5037 14.75 10 15.2537 10 15.875C10 16.4963 10.5037 17 11.125 17H16.375C16.9963 17 17.5 16.4963 17.5 15.875C17.5 15.2537 16.9963 14.75 16.375 14.75Z" fill="#F2F0EF" fill-opacity="0.55"/>
+<path id="Vector_4" d="M10.75 21.25L13.75 24.25L21 17" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke="#F2F0EF"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_21" x1="7" y1="2" x2="25" y2="30" gradientUnits="userSpaceOnUse">
+<stop stop-color="#2D7389"/>
+<stop offset="1" stop-color="#194350"/>
+</linearGradient>
+</defs>
+</svg>

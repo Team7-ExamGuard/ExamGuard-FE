@@ -16,7 +16,7 @@ beforeEach(() => {
 const join = (code) => {
   render(<App />);
   fireEvent.change(screen.getByLabelText("시험 코드"), { target: { value: code } });
-  fireEvent.click(screen.getByRole("button", { name: "입장" }));
+  fireEvent.click(screen.getByRole("button", { name: "입장하기" }));
 };
 
 // mock에 student1의 응시 기록을 넣는다
