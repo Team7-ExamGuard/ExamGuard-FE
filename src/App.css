@@ -101,6 +101,43 @@ body {
   font-size: 14px;
 }
 
+/* 시험 코드 입력 */
+.join {
+  display: flex;
+  justify-content: center;
+  padding: 80px 16px 32px;
+}
+.join-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 400px;
+  box-sizing: border-box;
+}
+.join-card h1 {
+  margin: 0;
+  font-size: 22px;
+  text-align: center;
+}
+.join-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+.code-input {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 4px;
+  text-align: center;
+  text-transform: uppercase;
+}
+.code-input::placeholder {
+  font-weight: 400;
+  letter-spacing: 2px;
+}
+
 /* 폼 요소 */
 input {
   padding: 10px 12px;
