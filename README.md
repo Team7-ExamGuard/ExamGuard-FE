@@ -19,8 +19,22 @@ npm run build  # dist/ 에 결과물
 
 | 이름 | 설명 |
 | --- | --- |
-| `VITE_API_BASE_URL` | 백엔드 주소 |
 | `VITE_USE_MOCK` | `true`면 백엔드 없이 `src/api/mock` 응답 사용 |
+| `API_PROXY_TARGET` | 개발 서버가 `/api` 요청을 넘길 백엔드 주소 (기본값 `http://localhost:8080`) |
+
+## 백엔드 연결 (프록시)
+
+화면은 항상 같은 주소의 `/api`로 요청합니다. 개발 중에는 Vite 개발 서버가 `/api` 요청을 백엔드로 넘겨서 CORS 설정이 필요 없습니다. 배포 환경에서는 Nginx·Gateway가 같은 역할을 합니다.
+
+```
+브라우저 → localhost:3000/api/... → (Vite 프록시) → localhost:8080/api/...
+```
+
+1. 백엔드 실행 (ExamGuard-BE에서 `docker compose --profile app up -d --build` 또는 IntelliJ 실행)
+2. `.env`에서 `VITE_USE_MOCK=false`
+3. `npm run dev` 후 http://localhost:3000 접속
+
+`VITE_API_BASE_URL`은 비워 두세요. 다른 주소를 넣으면 브라우저가 백엔드로 직접 요청해서 CORS에 막히고, 서버 시각 보정에 쓰는 `Date` 헤더도 읽을 수 없습니다.
 
 ## mock 서버
 
