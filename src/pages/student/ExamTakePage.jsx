@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { serverNow } from "../../api/client";
-import { getExam, getQuestions } from "../../api/studentExam";
+import { getAnswers, getExam, getQuestions } from "../../api/studentExam";
 import ErrorMessage from "../../components/ErrorMessage";
-import { formatRemaining } from "../../utils/format";
+import useExamAnswers from "../../hooks/useExamAnswers";
+import { formatRemaining, formatTime } from "../../utils/format";
 
 const TICK_MS = 250; // 남은 시간 갱신 간격 (대기 화면과 같은 이유로 1초보다 짧게)
 
@@ -33,28 +34,46 @@ function RemainingTime({ endAt }) {
   );
 }
 
-// TODO(5단계): 답안 복원(version 비교), 자동 저장·저장 상태, 재시도 큐·오프라인 배너,
-// 제출 모달, 시간 종료 시 입력 잠금·자동 제출
+// 저장 상태 (useExamAnswers의 saveState)
+function SaveStatus({ status, savedAt }) {
+  const text = {
+    idle: "답을 고르면 자동으로 저장돼요",
+    pending: "저장 대기 중",
+    saving: "저장 중...",
+    saved: savedAt ? `저장 완료 (${formatTime(savedAt)})` : "저장 완료",
+    failed: "저장 실패", // TODO(3단계): ", 재시도 중" + 재시도 큐
+  }[status];
+  return (
+    <p className={`take-save is-${status}`} role="status">
+      {text}
+    </p>
+  );
+}
+
+// TODO(3단계): 재시도 큐·백오프, 오프라인 배너, 네비게이터 저장 실패 표시
+// TODO(4단계): 제출 모달, 시간 종료 시 입력 잠금·자동 제출
 export default function ExamTakePage() {
   const { examId } = useParams();
   const navigate = useNavigate();
   const [exam, setExam] = useState(null);
   const [questions, setQuestions] = useState(null);
-  const [answers, setAnswers] = useState({}); // { [문항 id]: 객관식은 보기 번호(0부터), 단답형은 문자열 }
   const [current, setCurrent] = useState(0); // 보고 있는 문항 위치 (0부터)
   const [error, setError] = useState("");
+  // answers: { [문항 id]: 객관식은 보기 번호(0부터), 단답형은 문자열 }
+  const { answers, setAnswer, restore, saveState, saveNow } = useExamAnswers(examId);
 
-  // 시험 정보와 문항 불러오기
+  // 시험 정보·문항·저장된 답안 불러오기
   useEffect(() => {
     let cancelled = false;
 
-    Promise.all([getExam(examId), getQuestions(examId)]).then(
-      ([examData, questionList]) => {
+    Promise.all([getExam(examId), getQuestions(examId), getAnswers(examId)]).then(
+      ([examData, questionList, savedAnswers]) => {
         if (cancelled) return;
         if (examData.attempt?.status === "SUBMITTED") {
           navigate(`/exam/${examId}/done`, { replace: true });
           return;
         }
+        restore(savedAnswers); // 서버 답안과 이 브라우저 답안 중 최신으로
         setExam(examData);
         setQuestions(questionList);
       },
@@ -72,7 +91,7 @@ export default function ExamTakePage() {
     return () => {
       cancelled = true;
     };
-  }, [examId, navigate]);
+  }, [examId, navigate, restore]);
 
   if (error) {
     return (
@@ -108,14 +127,19 @@ export default function ExamTakePage() {
   const isFirst = current === 0;
   const isLast = current === questions.length - 1;
 
-  // 지금 문항의 답 바꾸기 (이전 답안 객체를 복사해서 한 문항만 바꾼다)
-  const setAnswer = (value) => setAnswers((prev) => ({ ...prev, [question.id]: value }));
+  // 지금 문항의 답 바꾸기
+  // 객관식은 클릭 한 번이면 답이 끝나니 바로 저장하고, 단답형은 입력이 멈출 때까지 기다렸다 저장한다
+  // (단답형도 입력칸을 벗어나면(blur) 기다리지 않고 바로 저장)
+  const answerCurrent = (value, options) => setAnswer(question.id, value, options);
 
   return (
     <main className="take">
       <div className="take-bar">
         <h1 className="take-title">{exam.title}</h1>
-        <RemainingTime endAt={exam.endAt} />
+        <div className="take-bar-side">
+          <SaveStatus status={saveState.status} savedAt={saveState.savedAt} />
+          <RemainingTime endAt={exam.endAt} />
+        </div>
       </div>
 
       <div className="take-body">
@@ -163,7 +187,7 @@ export default function ExamTakePage() {
                     type="radio"
                     name={`question-${question.id}`}
                     checked={answers[question.id] === i}
-                    onChange={() => setAnswer(i)}
+                    onChange={() => answerCurrent(i, { immediate: true })}
                   />
                   <span className="take-option-no">{i + 1}</span>
                   <span>{option}</span>
@@ -177,7 +201,8 @@ export default function ExamTakePage() {
               placeholder="답을 입력하세요"
               autoComplete="off"
               value={answers[question.id] ?? ""}
-              onChange={(e) => setAnswer(e.target.value)}
+              onChange={(e) => answerCurrent(e.target.value)}
+              onBlur={() => saveNow()}
             />
           )}
 

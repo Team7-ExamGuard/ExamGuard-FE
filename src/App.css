@@ -339,6 +339,24 @@ input:focus {
   font-size: 20px;
   font-weight: 700;
 }
+.take-bar-side {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.take-save {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.take-save.is-saved {
+  color: var(--primary);
+}
+.take-save.is-failed {
+  color: var(--danger);
+}
 .take-timer {
   display: flex;
   align-items: baseline;
@@ -616,7 +634,15 @@ input:focus {
     padding: 16px 16px 32px;
   }
   .take-bar {
+    flex-wrap: wrap;
     padding: 12px 16px;
+  }
+  .take-bar-side {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .take-save {
+    font-size: 13px;
   }
   .take-title {
     font-size: 17px;
