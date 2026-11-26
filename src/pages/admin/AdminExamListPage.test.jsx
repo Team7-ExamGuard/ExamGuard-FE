@@ -15,7 +15,7 @@ const END_AT = new Date(2026, 10, 26, 15, 0).toISOString();
 
 const OPEN_EXAM = {
   id: 1,
-  title: "자료구조 중간고사",
+  title: "중2 수학 1단원 평가",
   status: "OPEN",
   code: "OPEN01",
   startAt: START_AT,
@@ -81,20 +81,28 @@ describe("관리자 시험 목록", () => {
     const headers = screen.getAllByRole("columnheader").map((th) => th.textContent);
     expect(headers).toEqual(["제목", "상태", "시험 코드", "시작", "종료", "입장 인원"]);
 
-    const cells = within(rowOf("자료구조 중간고사"))
+    const cells = within(rowOf("중2 수학 1단원 평가"))
       .getAllByRole("cell")
       .map((td) => td.textContent);
-    expect(cells).toEqual(["자료구조 중간고사", "OPEN", "OPEN01", "2026-11-26 14:00", "2026-11-26 15:00", "12명"]);
+    expect(cells).toEqual(["중2 수학 1단원 평가", "OPEN", "OPEN01", "11.26 14:00", "11.26 15:00", "12명"]);
   });
 
-  test("작성 중인 시험은 비어 있는 값을 '-'와 '(제목 없음)'으로 보여준다", async () => {
+  test("작성 중인 시험은 비어 있는 값을 '—'와 '(제목 없음)'으로 보여준다", async () => {
     renderList();
 
     await screen.findByRole("table");
     const cells = within(rowOf("(제목 없음)"))
       .getAllByRole("cell")
       .map((td) => td.textContent);
-    expect(cells).toEqual(["(제목 없음)", "DRAFT", "-", "-", "-", "0명"]);
+    expect(cells).toEqual(["(제목 없음)", "DRAFT", "—", "—", "—", "0명"]);
+  });
+
+  test("제목 아래와 표 아래에 안내 문구를 보여준다", async () => {
+    renderList();
+    expect(screen.getByText("시험을 공개하면 학생에게 줄 시험 코드가 발급돼요.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("행을 누르면 DRAFT는 편집 화면, 그 외 상태는 현황 화면으로 이동해요."),
+    ).toBeInTheDocument();
   });
 
   test("새 시험 만들기 버튼은 새 시험 화면으로 간다", () => {
@@ -115,8 +123,8 @@ describe("관리자 시험 목록", () => {
     renderList();
     await screen.findByRole("table");
 
-    expect(screen.getByRole("link", { name: "자료구조 중간고사" })).toHaveAttribute("href", "/admin/exams/1");
-    fireEvent.click(within(rowOf("자료구조 중간고사")).getByText("12명"));
+    expect(screen.getByRole("link", { name: "중2 수학 1단원 평가" })).toHaveAttribute("href", "/admin/exams/1");
+    fireEvent.click(within(rowOf("중2 수학 1단원 평가")).getByText("12명"));
     expect(screen.getByRole("heading", { name: "현황 화면" })).toBeInTheDocument();
   });
 
@@ -124,7 +132,7 @@ describe("관리자 시험 목록", () => {
     renderList();
     await screen.findByRole("table");
 
-    fireEvent.click(screen.getByRole("link", { name: "자료구조 중간고사" }));
+    fireEvent.click(screen.getByRole("link", { name: "중2 수학 1단원 평가" }));
     expect(screen.getByRole("heading", { name: "현황 화면" })).toBeInTheDocument();
 
     // 행 클릭까지 같이 일어났다면 기록이 두 번 쌓여 뒤로 가도 현황 화면에 남는다

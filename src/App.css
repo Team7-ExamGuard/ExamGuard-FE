@@ -8,10 +8,13 @@
   --subtle: #9a9794; /* 플레이스홀더·각주 */
   --border: #dedcda; /* 구분선 */
   --border-strong: #8f8c89; /* 입력칸 테두리 */
+  --surface-sunken: #eceae8; /* 표 머리 행·행 구분선·작성 중 배지 */
   --primary: #245f73;
   --primary-dark: #194350;
   --primary-bg: #e4eff2; /* 배지·안내 상자 배경 */
   --accent: #733e24; /* 시험 코드 */
+  --success: #276b4e; /* 연한 배경 위 완료·진행 중 글자 */
+  --success-bg: #e3f1ea;
   --danger: #c53030;
   --danger-bg: #fbe6e4;
   --warning: #8a4b00;
@@ -75,10 +78,11 @@ body {
 }
 
 /* 페이지 */
+/* 콘텐츠 최대 1120 (피그마: 1440 화면, 좌우 여백 160) */
 .page {
-  max-width: 1080px;
+  max-width: 1120px;
   margin: 0 auto;
-  padding: 32px 24px;
+  padding: 48px 24px;
 }
 .page-head {
   display: flex;
@@ -224,19 +228,18 @@ input:focus {
   font-weight: 700;
 }
 
-/* 상태 배지 색: 작성 중(회색 점선) → 시작 전(주황) → 진행 중(파랑) → 종료(회색) */
+/* 상태 배지 색 (피그마 Badge): 작성 중(회색) → 시작 전(틸) → 진행 중(초록) → 종료(진한 회색) */
 .badge-draft {
-  border: 1px dashed var(--border-strong);
-  background: var(--surface);
-  color: var(--muted);
+  background: var(--surface-sunken);
+  color: #55524f;
 }
 .badge-published {
-  background: var(--warning-bg);
-  color: var(--warning);
-}
-.badge-open {
   background: var(--primary-bg);
   color: var(--primary);
+}
+.badge-open {
+  background: var(--success-bg);
+  color: var(--success);
 }
 .badge-closed {
   background: var(--border);
@@ -246,36 +249,35 @@ input:focus {
 /* 표 (관리자) */
 .table-wrap {
   overflow-x: auto; /* 좁은 화면에서는 표만 가로로 스크롤 */
-  border: 1px solid var(--border);
   border-radius: 16px;
   background: var(--surface);
+  box-shadow: 0 6px 20px rgba(10, 31, 74, 0.06);
 }
 .table {
   width: 100%;
+  table-layout: fixed; /* 열 너비는 <col>로 정한다 */
   border-collapse: collapse;
   font-size: 15px;
 }
 .table th {
-  padding: 14px 20px;
-  border-bottom: 1px solid var(--border);
+  height: 48px;
+  padding: 0 0 0 24px;
+  background: var(--surface-sunken);
   color: var(--muted);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 700;
   text-align: left;
   white-space: nowrap;
 }
 .table td {
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--border);
+  height: 59px; /* + 구분선 1px = 행 높이 60 */
+  padding: 0 0 0 24px;
+  border-bottom: 1px solid var(--surface-sunken);
   color: var(--text-sub);
   white-space: nowrap;
 }
 .table tbody tr:last-child td {
   border-bottom: 0;
-}
-.table .num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
 }
 .table-row-link {
   cursor: pointer;
@@ -284,19 +286,66 @@ input:focus {
   background: var(--bg);
 }
 
-/* 관리자: 시험 목록 */
+/* 관리자: 페이지 제목 */
 .page-head {
+  gap: 16px;
   margin-bottom: 24px;
 }
-.page-head h1 {
+.page-head .btn {
+  flex-shrink: 0;
+  white-space: nowrap; /* 좁은 화면에서도 버튼 글자는 한 줄 */
+}
+.page-title {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.page-title h1 {
   margin: 0;
   color: var(--text);
-  font-size: 28px;
+  font-size: 32px;
   font-weight: 700;
+  line-height: 1.2;
+}
+.page-title p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.2;
+}
+.page-note {
+  margin: 24px 0 0;
+  color: var(--subtle);
+  font-size: 13px;
+}
+
+/* 관리자: 시험 목록 (열 너비는 피그마 1120 기준) */
+.exam-table {
+  min-width: 1120px;
+}
+.exam-table .col-title {
+  width: 400px;
+}
+.exam-table .col-status {
+  width: 140px;
+}
+.exam-table .col-code {
+  width: 150px;
+}
+.exam-table .col-time {
+  width: 170px;
+}
+.exam-table .col-count {
+  width: 90px;
+}
+.exam-list-title {
+  overflow: hidden;
+  text-overflow: ellipsis; /* 긴 제목은 말줄임 */
 }
 .exam-list-title a {
   color: var(--text);
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 500;
   text-decoration: none;
 }
 .exam-list-title a:hover {
@@ -306,6 +355,10 @@ input:focus {
   color: var(--accent);
   font-weight: 700;
   letter-spacing: 2px;
+}
+.exam-code-none {
+  color: var(--primary-dark);
+  font-weight: 700;
 }
 .empty {
   margin: 0;
