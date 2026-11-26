@@ -1,12 +1,17 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import ExamTakePage from "./ExamTakePage";
 import { ApiError } from "../../api/client";
-import { getExam, getQuestions } from "../../api/studentExam";
+import { getAnswers, getExam, getQuestions, saveAnswers } from "../../api/studentExam";
 
 // 서버 대신 응답을 직접 정한다
-vi.mock("../../api/studentExam", () => ({ getExam: vi.fn(), getQuestions: vi.fn() }));
+vi.mock("../../api/studentExam", () => ({
+  getExam: vi.fn(),
+  getQuestions: vi.fn(),
+  getAnswers: vi.fn(),
+  saveAnswers: vi.fn(),
+}));
 
 const MIN = 60 * 1000;
 const iso = (ms) => new Date(ms).toISOString();
@@ -27,6 +32,9 @@ const QUESTIONS = [
   { id: 13, order: 3, type: "MULTIPLE_CHOICE", content: "시간 복잡도 O(log n)인 탐색은?", options: ["선형 탐색", "이진 탐색", "깊이 우선 탐색", "버블 정렬"] },
 ];
 
+const NO_ANSWERS = { version: 0, answers: {}, savedAt: null };
+const LOCAL_KEY = "answers:1";
+
 const renderTake = () =>
   render(
     <MemoryRouter initialEntries={["/exam/1/take"]}>
@@ -44,8 +52,12 @@ const waitForQuestion = (content) => screen.findByRole("heading", { level: 2, na
 
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.clear();
+  localStorage.setItem("user", JSON.stringify({ loginId: "student1", name: "김학생", role: "STUDENT" }));
   getExam.mockResolvedValue(EXAM);
   getQuestions.mockResolvedValue(QUESTIONS);
+  getAnswers.mockResolvedValue(NO_ANSWERS);
+  saveAnswers.mockImplementation((_, { version }) => Promise.resolve({ version, savedAt: new Date().toISOString() }));
 });
 
 describe("시험 응시", () => {
@@ -131,5 +143,172 @@ describe("시험 응시", () => {
     renderTake();
     expect(await screen.findByRole("alert")).toHaveTextContent("이미 종료된 시험입니다.");
     expect(screen.getByRole("link", { name: "다른 시험 코드 입력하기" })).toHaveAttribute("href", "/exam/join");
+  });
+});
+
+describe("답안 자동 저장", () => {
+  beforeEach(() => {
+    // 실제로 2초를 기다리지 않도록 가짜 시계를 쓴다 (findBy 대기를 위해 시간은 계속 흐르게)
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const wait = (ms) => act(() => vi.advanceTimersByTimeAsync(ms));
+  const saveStatus = () => screen.getByRole("status");
+
+  // 단답형 문항(2번)으로 이동해서 입력칸을 돌려준다
+  const openShortAnswer = () => {
+    fireEvent.click(screen.getByRole("button", { name: "2번 (미답)" }));
+    return screen.getByLabelText("답 입력");
+  };
+
+  test("객관식은 고르자마자 서버에 저장한다", async () => {
+    renderTake();
+    await waitForQuestion("스택의 특징으로 옳은 것은?");
+
+    fireEvent.click(screen.getByRole("radio", { name: /LIFO/ }));
+    expect(saveStatus()).toHaveTextContent("저장 중...");
+    expect(saveAnswers).toHaveBeenCalledWith("1", { version: 1, answers: { 11: 1 }, saveFailCount: 0 });
+
+    await wait(0);
+    expect(saveStatus()).toHaveTextContent(/^저장 완료 \(\d\d:\d\d:\d\d\)$/);
+  });
+
+  test("객관식을 저장하는 중에 다시 고르면, 끝난 뒤 마지막 답을 이어서 저장한다", async () => {
+    renderTake();
+    await waitForQuestion("스택의 특징으로 옳은 것은?");
+
+    fireEvent.click(screen.getByRole("radio", { name: /LIFO/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /FIFO/ }));
+    expect(saveAnswers).toHaveBeenCalledTimes(1); // 요청을 겹쳐 보내지 않는다
+
+    await wait(0);
+    expect(saveAnswers).toHaveBeenCalledTimes(2);
+    expect(saveAnswers).toHaveBeenLastCalledWith("1", { version: 2, answers: { 11: 0 }, saveFailCount: 0 });
+    expect(saveStatus()).toHaveTextContent("저장 완료");
+  });
+
+  test("단답형은 입력이 멈추고 2초가 지나면 서버에 저장한다", async () => {
+    renderTake();
+    await waitForQuestion("스택의 특징으로 옳은 것은?");
+
+    fireEvent.change(openShortAnswer(), { target: { value: "80" } });
+    expect(saveStatus()).toHaveTextContent("저장 대기 중");
+
+    await wait(1900);
+    expect(saveAnswers).not.toHaveBeenCalled();
+
+    await wait(100);
+    expect(saveAnswers).toHaveBeenCalledWith("1", { version: 1, answers: { 12: "80" }, saveFailCount: 0 });
+    expect(saveStatus()).toHaveTextContent(/^저장 완료 \(\d\d:\d\d:\d\d\)$/);
+  });
+
+  test("단답형은 입력칸을 벗어나면 기다리지 않고 바로 저장한다", async () => {
+    renderTake();
+    await waitForQuestion("스택의 특징으로 옳은 것은?");
+
+    const input = openShortAnswer();
+    fireEvent.change(input, { target: { value: "80" } });
+    fireEvent.blur(input);
+    expect(saveAnswers).toHaveBeenCalledWith("1", { version: 1, answers: { 12: "80" }, saveFailCount: 0 });
+
+    await wait(0);
+    expect(saveStatus()).toHaveTextContent("저장 완료");
+    await wait(2000);
+    expect(saveAnswers).toHaveBeenCalledTimes(1); // 예약돼 있던 저장은 취소돼서 또 보내지 않는다
+  });
+
+  test("바꾼 답이 없으면 입력칸을 벗어나도 저장하지 않는다", async () => {
+    renderTake();
+    await waitForQuestion("스택의 특징으로 옳은 것은?");
+
+    fireEvent.blur(openShortAnswer());
+    await wait(0);
+    expect(saveAnswers).not.toHaveBeenCalled();
+  });
+
+  test("단답형을 연달아 입력하면 마지막 입력 기준으로 한 번만 저장한다", async () => {
+    renderTake();
+    await waitForQuestion("스택의 특징으로 옳은 것은?");
+
+    const input = openShortAnswer();
+    fireEvent.change(input, { target: { value: "8" } });
+    await wait(1000);
+    fireEvent.change(input, { target: { value: "80" } });
+    await wait(2000);
+
+    expect(saveAnswers).toHaveBeenCalledTimes(1);
+    expect(saveAnswers).toHaveBeenCalledWith("1", { version: 2, answers: { 12: "80" }, saveFailCount: 0 });
+  });
+
+  test("입력하면 서버 저장 전에 이 브라우저에 바로 보관한다", async () => {
+    renderTake();
+    await waitForQuestion("스택의 특징으로 옳은 것은?");
+
+    fireEvent.change(openShortAnswer(), { target: { value: "80" } });
+
+    expect(JSON.parse(localStorage.getItem(LOCAL_KEY))).toEqual({ loginId: "student1", version: 1, answers: { 12: "80" } });
+    expect(saveAnswers).not.toHaveBeenCalled();
+  });
+
+  test("서버에 저장된 답안을 복원한다", async () => {
+    getAnswers.mockResolvedValue({ version: 3, answers: { 11: 1, 12: "80" }, savedAt: new Date().toISOString() });
+    renderTake();
+    await waitForQuestion("스택의 특징으로 옳은 것은?");
+
+    expect(screen.getByRole("radio", { name: /LIFO/ })).toBeChecked();
+    expect(screen.getByRole("navigation", { name: "문항 목록" })).toHaveTextContent("2 / 3 답함");
+    expect(saveStatus()).toHaveTextContent(/^저장 완료 \(\d\d:\d\d:\d\d\)$/);
+    expect(saveAnswers).not.toHaveBeenCalled();
+  });
+
+  test("이 브라우저의 답안이 더 최신이면 그 답안을 복원하고 바로 서버에 저장한다", async () => {
+    getAnswers.mockResolvedValue({ version: 3, answers: { 11: 1 }, savedAt: new Date().toISOString() });
+    localStorage.setItem(LOCAL_KEY, JSON.stringify({ loginId: "student1", version: 5, answers: { 11: 2 } }));
+    renderTake();
+    await waitForQuestion("스택의 특징으로 옳은 것은?");
+
+    expect(screen.getByRole("radio", { name: /랜덤 접근/ })).toBeChecked();
+    await wait(0);
+    expect(saveAnswers).toHaveBeenCalledWith("1", { version: 5, answers: { 11: 2 }, saveFailCount: 0 });
+  });
+
+  test("같은 브라우저에 남은 다른 학생의 답안은 무시한다", async () => {
+    localStorage.setItem(LOCAL_KEY, JSON.stringify({ loginId: "student2", version: 9, answers: { 11: 3 } }));
+    renderTake();
+    await waitForQuestion("스택의 특징으로 옳은 것은?");
+
+    expect(screen.getByRole("radio", { name: /우선순위 기반/ })).not.toBeChecked();
+    expect(screen.getByRole("navigation", { name: "문항 목록" })).toHaveTextContent("0 / 3 답함");
+    await wait(0);
+    expect(saveAnswers).not.toHaveBeenCalled();
+  });
+
+  test("저장에 실패하면 실패로 표시하고, 다음 저장 때 실패 횟수를 함께 보낸다", async () => {
+    saveAnswers.mockRejectedValueOnce(new ApiError(0, "NETWORK_ERROR", "네트워크에 연결할 수 없습니다."));
+    renderTake();
+    await waitForQuestion("스택의 특징으로 옳은 것은?");
+
+    fireEvent.click(screen.getByRole("radio", { name: /LIFO/ }));
+    await wait(0);
+    expect(saveStatus()).toHaveTextContent("저장 실패");
+
+    fireEvent.click(screen.getByRole("radio", { name: /FIFO/ }));
+    await wait(0);
+    expect(saveAnswers).toHaveBeenLastCalledWith("1", { version: 2, answers: { 11: 0 }, saveFailCount: 1 });
+    expect(saveStatus()).toHaveTextContent("저장 완료");
+  });
+
+  test("저장을 기다리는 중에 화면을 떠나면 바로 저장한다", async () => {
+    renderTake();
+    await waitForQuestion("스택의 특징으로 옳은 것은?");
+
+    fireEvent.change(openShortAnswer(), { target: { value: "80" } });
+    fireEvent.click(screen.getByRole("button", { name: "(임시) 최종 제출" }));
+
+    expect(await screen.findByRole("heading", { name: "제출 완료 화면" })).toBeInTheDocument();
+    expect(saveAnswers).toHaveBeenCalledWith("1", { version: 1, answers: { 12: "80" }, saveFailCount: 0 });
   });
 });
