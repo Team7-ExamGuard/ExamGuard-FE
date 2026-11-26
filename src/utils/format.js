@@ -12,6 +12,14 @@ export function formatDateTime(value) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+// Date | ISO 문자열 → "14:00", 오늘이 아니면 "11.20 14:00"
+export function formatClock(value, now = Date.now()) {
+  const d = new Date(value);
+  const today = new Date(now);
+  const hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return d.toDateString() === today.toDateString() ? hm : `${d.getMonth() + 1}.${pad(d.getDate())} ${hm}`;
+}
+
 // 남은 초 → "1:05:09" 또는 "05:09"
 export function formatRemaining(totalSeconds) {
   const s = Math.max(0, Math.floor(totalSeconds));

@@ -10,6 +10,7 @@
   --border-strong: #8f8c89; /* 입력칸 테두리 */
   --primary: #245f73;
   --primary-dark: #194350;
+  --primary-bg: #e4eff2; /* 배지·안내 상자 배경 */
   --accent: #733e24; /* 시험 코드 */
   --danger: #c53030;
   --danger-bg: #fbe6e4;
@@ -212,6 +213,109 @@ input:focus {
   outline-offset: 0;
 }
 
+/* 상태 배지 */
+.badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--primary-bg);
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* 시험 대기 */
+.wait {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 72px 16px 40px;
+}
+.wait-title {
+  margin: 0;
+  color: var(--text);
+  font-size: 36px;
+  font-weight: 700;
+  text-align: center;
+}
+.wait-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wait-chips li {
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-sub);
+  font-size: 15px;
+  font-weight: 500;
+}
+.countdown {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 36px 40px;
+}
+.countdown p {
+  margin: 0;
+}
+.countdown-label {
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 500;
+}
+.countdown-time {
+  color: var(--primary);
+  font-size: 96px;
+  font-weight: 900;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums; /* 숫자 폭을 같게 해서 초가 바뀔 때 흔들리지 않게 */
+}
+.wait-guide {
+  width: 100%;
+  padding: 24px 28px;
+  border-radius: 16px;
+  background: var(--primary-bg);
+  box-sizing: border-box;
+  font-size: 15px;
+}
+.wait-guide h2 {
+  margin: 0 0 10px;
+  color: var(--primary-dark);
+  font-size: 15px;
+  font-weight: 700;
+}
+.wait-guide ul {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-sub);
+}
+.wait-guide li::before {
+  content: "· ";
+}
+.wait-error {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 520px;
+}
+
 /* 버튼 */
 .btn {
   display: inline-flex;
@@ -298,5 +402,14 @@ input:focus {
   }
   .join-card .card-title h1 {
     font-size: 28px;
+  }
+  .wait {
+    padding-top: 40px;
+  }
+  .wait-title {
+    font-size: 28px;
+  }
+  .countdown-time {
+    font-size: 64px;
   }
 }
