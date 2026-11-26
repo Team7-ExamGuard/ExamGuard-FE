@@ -316,6 +316,206 @@ input:focus {
   max-width: 520px;
 }
 
+/* 시험 응시 */
+.take {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 24px 24px 40px;
+}
+.take-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+  padding: 16px 24px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.take-title {
+  margin: 0;
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 700;
+}
+.take-timer {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  white-space: nowrap;
+}
+.take-timer span {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+.take-timer strong {
+  color: var(--primary);
+  font-size: 28px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.take-body {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+/* 문항 네비게이터 */
+.take-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.take-progress {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.take-progress strong {
+  color: var(--primary);
+  font-size: 18px;
+}
+.take-nav-list {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.take-nav-btn {
+  width: 100%;
+  aspect-ratio: 1;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-sub);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.take-nav-btn.is-answered {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+.take-nav-btn[aria-current] {
+  outline: 3px solid rgba(36, 95, 115, 0.35);
+  outline-offset: 2px;
+}
+.take-legend {
+  display: flex;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 13px;
+}
+.take-legend li::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+.take-legend li.is-answered::before {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+/* 문항 본문 */
+.take-question {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.take-question-meta {
+  margin: 0;
+  color: var(--primary);
+  font-size: 14px;
+  font-weight: 700;
+}
+.take-question-content {
+  margin: 0;
+  color: var(--text);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.take-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.take-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  color: var(--text-sub);
+  font-size: 16px;
+  cursor: pointer;
+}
+.take-option:hover {
+  background: var(--bg);
+}
+.take-option.is-selected {
+  border-color: var(--primary);
+  background: var(--primary-bg);
+  color: var(--primary-dark);
+  font-weight: 500;
+}
+.take-option input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--primary);
+}
+.take-option-no {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--bg);
+  font-size: 14px;
+  font-weight: 700;
+}
+.take-option.is-selected .take-option-no {
+  background: var(--primary);
+  color: #fff;
+}
+.take-short {
+  width: 100%;
+}
+.take-move {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+.take-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 24px;
+}
+
 /* 버튼 */
 .btn {
   display: inline-flex;
@@ -411,5 +611,26 @@ input:focus {
   }
   .countdown-time {
     font-size: 64px;
+  }
+  .take {
+    padding: 16px 16px 32px;
+  }
+  .take-bar {
+    padding: 12px 16px;
+  }
+  .take-title {
+    font-size: 17px;
+  }
+  .take-timer strong {
+    font-size: 22px;
+  }
+  .take-body {
+    grid-template-columns: 1fr; /* 네비게이터를 본문 위로 */
+  }
+  .take-nav-list {
+    grid-template-columns: repeat(auto-fill, 44px);
+  }
+  .take-question-content {
+    font-size: 19px;
   }
 }
