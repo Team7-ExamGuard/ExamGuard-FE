@@ -4,6 +4,7 @@ import { serverNow } from "../../api/client";
 import { getAnswers, getExam, getQuestions } from "../../api/studentExam";
 import ErrorMessage from "../../components/ErrorMessage";
 import useExamAnswers from "../../hooks/useExamAnswers";
+import useOnline from "../../hooks/useOnline";
 import { formatRemaining, formatTime } from "../../utils/format";
 
 const TICK_MS = 250; // 남은 시간 갱신 간격 (대기 화면과 같은 이유로 1초보다 짧게)
@@ -41,7 +42,8 @@ function SaveStatus({ status, savedAt }) {
     pending: "저장 대기 중",
     saving: "저장 중...",
     saved: savedAt ? `저장 완료 (${formatTime(savedAt)})` : "저장 완료",
-    failed: "저장 실패", // TODO(3단계): ", 재시도 중" + 재시도 큐
+    retrying: "저장 실패, 재시도 중",
+    failed: "저장 실패",
   }[status];
   return (
     <p className={`take-save is-${status}`} role="status">
@@ -50,8 +52,10 @@ function SaveStatus({ status, savedAt }) {
   );
 }
 
-// TODO(3단계): 재시도 큐·백오프, 오프라인 배너, 네비게이터 저장 실패 표시
-// TODO(4단계): 제출 모달, 시간 종료 시 입력 잠금·자동 제출
+// 네비게이터 버튼 상태 글자 (저장 실패 > 답함 > 미답 순으로 우선)
+const navState = (saveFailed, answered) => (saveFailed ? "저장 실패" : answered ? "답함" : "미답");
+
+// TODO(4단계): 제출 모달, 시간 종료 시 입력 잠금·자동 제출 (EXAM_CLOSED·ALREADY_SUBMITTED로 저장이 실패한 경우 포함)
 export default function ExamTakePage() {
   const { examId } = useParams();
   const navigate = useNavigate();
@@ -60,7 +64,8 @@ export default function ExamTakePage() {
   const [current, setCurrent] = useState(0); // 보고 있는 문항 위치 (0부터)
   const [error, setError] = useState("");
   // answers: { [문항 id]: 객관식은 보기 번호(0부터), 단답형은 문자열 }
-  const { answers, setAnswer, restore, saveState, saveNow } = useExamAnswers(examId);
+  const { answers, setAnswer, restore, saveState, saveNow, isSaveFailed } = useExamAnswers(examId);
+  const online = useOnline();
 
   // 시험 정보·문항·저장된 답안 불러오기
   useEffect(() => {
@@ -142,6 +147,12 @@ export default function ExamTakePage() {
         </div>
       </div>
 
+      {!online && (
+        <p className="take-offline" role="alert">
+          인터넷 연결이 끊겼어요. 답안은 이 브라우저에 보관하고 있고, 다시 연결되면 자동으로 저장돼요.
+        </p>
+      )}
+
       <div className="take-body">
         <nav className="take-nav" aria-label="문항 목록">
           <p className="take-progress">
@@ -150,13 +161,14 @@ export default function ExamTakePage() {
           <ol className="take-nav-list">
             {questions.map((q, i) => {
               const answered = isAnswered(answers[q.id]);
+              const saveFailed = isSaveFailed(q.id);
               return (
                 <li key={q.id}>
                   <button
                     type="button"
-                    className={`take-nav-btn${answered ? " is-answered" : ""}`}
+                    className={`take-nav-btn${answered ? " is-answered" : ""}${saveFailed ? " is-failed" : ""}`}
                     aria-current={i === current ? "step" : undefined}
-                    aria-label={`${i + 1}번 (${answered ? "답함" : "미답"})`}
+                    aria-label={`${i + 1}번 (${navState(saveFailed, answered)})`}
                     onClick={() => setCurrent(i)}
                   >
                     {i + 1}
@@ -168,6 +180,7 @@ export default function ExamTakePage() {
           <ul className="take-legend">
             <li className="is-answered">답함</li>
             <li>미답</li>
+            <li className="is-failed">저장 실패</li>
           </ul>
         </nav>
 

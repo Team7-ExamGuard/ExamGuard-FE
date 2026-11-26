@@ -146,23 +146,32 @@ describe("시험 응시", () => {
   });
 });
 
-describe("답안 자동 저장", () => {
+// ---- 자동 저장·저장 실패 테스트에서 같이 쓰는 도우미 ----
+
+// 실제로 기다리지 않도록 가짜 시계를 쓴다 (findBy 대기를 위해 시간은 계속 흐르게)
+const useFakeClock = () => {
   beforeEach(() => {
-    // 실제로 2초를 기다리지 않도록 가짜 시계를 쓴다 (findBy 대기를 위해 시간은 계속 흐르게)
     vi.useFakeTimers({ shouldAdvanceTime: true });
   });
   afterEach(() => {
     vi.useRealTimers();
   });
+};
 
-  const wait = (ms) => act(() => vi.advanceTimersByTimeAsync(ms));
-  const saveStatus = () => screen.getByRole("status");
+// 가짜 시계를 ms만큼 앞으로 (그 사이 예약된 타이머·응답 처리까지)
+const wait = (ms) => act(() => vi.advanceTimersByTimeAsync(ms));
+const saveStatus = () => screen.getByRole("status");
 
-  // 단답형 문항(2번)으로 이동해서 입력칸을 돌려준다
-  const openShortAnswer = () => {
-    fireEvent.click(screen.getByRole("button", { name: "2번 (미답)" }));
-    return screen.getByLabelText("답 입력");
-  };
+// 단답형 문항(2번)으로 이동해서 입력칸을 돌려준다
+const openShortAnswer = () => {
+  fireEvent.click(screen.getByRole("button", { name: "2번 (미답)" }));
+  return screen.getByLabelText("답 입력");
+};
+
+const networkError = () => new ApiError(0, "NETWORK_ERROR", "네트워크에 연결할 수 없습니다.");
+
+describe("답안 자동 저장", () => {
+  useFakeClock();
 
   test("객관식은 고르자마자 서버에 저장한다", async () => {
     renderTake();
@@ -286,21 +295,6 @@ describe("답안 자동 저장", () => {
     expect(saveAnswers).not.toHaveBeenCalled();
   });
 
-  test("저장에 실패하면 실패로 표시하고, 다음 저장 때 실패 횟수를 함께 보낸다", async () => {
-    saveAnswers.mockRejectedValueOnce(new ApiError(0, "NETWORK_ERROR", "네트워크에 연결할 수 없습니다."));
-    renderTake();
-    await waitForQuestion("스택의 특징으로 옳은 것은?");
-
-    fireEvent.click(screen.getByRole("radio", { name: /LIFO/ }));
-    await wait(0);
-    expect(saveStatus()).toHaveTextContent("저장 실패");
-
-    fireEvent.click(screen.getByRole("radio", { name: /FIFO/ }));
-    await wait(0);
-    expect(saveAnswers).toHaveBeenLastCalledWith("1", { version: 2, answers: { 11: 0 }, saveFailCount: 1 });
-    expect(saveStatus()).toHaveTextContent("저장 완료");
-  });
-
   test("저장을 기다리는 중에 화면을 떠나면 바로 저장한다", async () => {
     renderTake();
     await waitForQuestion("스택의 특징으로 옳은 것은?");
@@ -310,5 +304,159 @@ describe("답안 자동 저장", () => {
 
     expect(await screen.findByRole("heading", { name: "제출 완료 화면" })).toBeInTheDocument();
     expect(saveAnswers).toHaveBeenCalledWith("1", { version: 1, answers: { 12: "80" }, saveFailCount: 0 });
+  });
+});
+
+describe("저장 실패 대비", () => {
+  useFakeClock();
+  afterEach(() => {
+    vi.restoreAllMocks(); // navigator.onLine 흉내 되돌리기
+  });
+
+  // 인터넷 연결 상태 흉내 (브라우저가 online/offline 이벤트를 보내는 것처럼)
+  const setOnline = (online) => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(online);
+    act(() => {
+      window.dispatchEvent(new Event(online ? "online" : "offline"));
+    });
+  };
+
+  test("네트워크 오류로 저장에 실패하면 '저장 실패, 재시도 중'을 보여주고 1초 뒤 다시 저장한다", async () => {
+    saveAnswers.mockRejectedValueOnce(networkError());
+    renderTake();
+    await waitForQuestion("스택의 특징으로 옳은 것은?");
+
+    fireEvent.click(screen.getByRole("radio", { name: /LIFO/ }));
+    await wait(0);
+    expect(saveStatus()).toHaveTextContent("저장 실패, 재시도 중");
+
+    await wait(900);
+    expect(saveAnswers).toHaveBeenCalledTimes(1);
+
+    await wait(100);
+    expect(saveAnswers).toHaveBeenCalledTimes(2);
+    expect(saveAnswers).toHaveBeenLastCalledWith("1", { version: 1, answers: { 11: 1 }, saveFailCount: 1 });
+    expect(saveStatus()).toHaveTextContent("저장 완료");
+  });
+
+  test("실패가 이어지면 1초, 2초, 4초로 점점 오래 기다렸다 다시 시도한다", async () => {
+    saveAnswers.mockRejectedValueOnce(networkError()).mockRejectedValueOnce(networkError()).mockRejectedValueOnce(networkError());
+    renderTake();
+    await waitForQuestion("스택의 특징으로 옳은 것은?");
+
+    fireEvent.click(screen.getByRole("radio", { name: /LIFO/ }));
+    await wait(0);
+    expect(saveAnswers).toHaveBeenCalledTimes(1);
+
+    await wait(1000);
+    expect(saveAnswers).toHaveBeenCalledTimes(2);
+
+    await wait(1900);
+    expect(saveAnswers).toHaveBeenCalledTimes(2);
+    await wait(100);
+    expect(saveAnswers).toHaveBeenCalledTimes(3);
+
+    await wait(3900);
+    expect(saveAnswers).toHaveBeenCalledTimes(3);
+    await wait(100);
+    expect(saveAnswers).toHaveBeenCalledTimes(4);
+    expect(saveAnswers).toHaveBeenLastCalledWith("1", { version: 1, answers: { 11: 1 }, saveFailCount: 3 });
+    expect(saveStatus()).toHaveTextContent("저장 완료");
+  });
+
+  test("재시도를 기다리는 중에 답을 바꾸면 기다리지 않고 바로 저장한다 (실패 횟수도 함께)", async () => {
+    saveAnswers.mockRejectedValueOnce(networkError());
+    renderTake();
+    await waitForQuestion("스택의 특징으로 옳은 것은?");
+
+    fireEvent.click(screen.getByRole("radio", { name: /LIFO/ }));
+    await wait(0);
+    fireEvent.click(screen.getByRole("radio", { name: /FIFO/ }));
+    await wait(0);
+
+    expect(saveAnswers).toHaveBeenLastCalledWith("1", { version: 2, answers: { 11: 0 }, saveFailCount: 1 });
+    expect(saveStatus()).toHaveTextContent("저장 완료");
+    await wait(5000);
+    expect(saveAnswers).toHaveBeenCalledTimes(2); // 걸려 있던 재시도는 취소됐다
+  });
+
+  test("다시 보내도 안 되는 실패(시험 종료)는 '저장 실패'만 보여주고 재시도하지 않는다", async () => {
+    saveAnswers.mockRejectedValueOnce(new ApiError(409, "EXAM_CLOSED", "시험 시간이 끝났습니다."));
+    renderTake();
+    await waitForQuestion("스택의 특징으로 옳은 것은?");
+
+    fireEvent.click(screen.getByRole("radio", { name: /LIFO/ }));
+    await wait(0);
+    expect(saveStatus()).toHaveTextContent(/^저장 실패$/);
+
+    await wait(60000);
+    expect(saveAnswers).toHaveBeenCalledTimes(1);
+  });
+
+  test("서버에 저장하지 못한 문항은 네비게이터에 '저장 실패'로 표시하고, 저장되면 '답함'으로 바뀐다", async () => {
+    getAnswers.mockResolvedValue({ version: 1, answers: { 12: "80" }, savedAt: new Date().toISOString() });
+    saveAnswers.mockRejectedValueOnce(networkError());
+    renderTake();
+    await waitForQuestion("스택의 특징으로 옳은 것은?");
+
+    fireEvent.click(screen.getByRole("radio", { name: /LIFO/ }));
+    await wait(0);
+    expect(screen.getByRole("button", { name: "1번 (저장 실패)" })).toHaveClass("is-failed");
+    expect(screen.getByRole("button", { name: "2번 (답함)" })).not.toHaveClass("is-failed"); // 이미 서버에 있는 답
+    expect(screen.getByRole("button", { name: "3번 (미답)" })).toBeInTheDocument();
+
+    await wait(1000);
+    expect(screen.getByRole("button", { name: "1번 (답함)" })).not.toHaveClass("is-failed");
+  });
+
+  test("인터넷이 끊기면 안내 배너를 보여주고, 다시 연결되면 배너를 숨기고 바로 저장한다", async () => {
+    saveAnswers.mockRejectedValue(networkError()); // 끊겨 있는 동안은 계속 실패
+    renderTake();
+    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    setOnline(false);
+    expect(screen.getByRole("alert")).toHaveTextContent("인터넷 연결이 끊겼어요");
+
+    fireEvent.click(screen.getByRole("radio", { name: /LIFO/ }));
+    await wait(1000); // 첫 시도 + 1초 뒤 재시도 모두 실패 → 다음 재시도는 2초 뒤
+    expect(saveAnswers).toHaveBeenCalledTimes(2);
+
+    saveAnswers.mockImplementation((_, { version }) => Promise.resolve({ version, savedAt: new Date().toISOString() }));
+    setOnline(true);
+    await wait(0);
+    expect(saveAnswers).toHaveBeenCalledTimes(3); // 2초를 기다리지 않고 바로
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(saveStatus()).toHaveTextContent("저장 완료");
+  });
+
+  test("다른 곳에서 더 최신 답안을 저장했으면(STALE_VERSION) 서버 version 다음 번호로 지금 답안을 다시 저장한다", async () => {
+    saveAnswers.mockRejectedValueOnce(new ApiError(409, "STALE_VERSION", "더 최신 답안이 이미 저장되어 있습니다."));
+    renderTake();
+    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    getAnswers.mockResolvedValue({ version: 7, answers: { 12: "443" }, savedAt: new Date().toISOString() });
+
+    fireEvent.click(screen.getByRole("radio", { name: /LIFO/ }));
+    await wait(0);
+
+    expect(saveAnswers).toHaveBeenLastCalledWith("1", { version: 8, answers: { 11: 1 }, saveFailCount: 0 });
+    expect(saveStatus()).toHaveTextContent("저장 완료");
+    expect(JSON.parse(localStorage.getItem(LOCAL_KEY)).version).toBe(8);
+  });
+
+  test("재시도를 기다리는 중에 화면을 떠나면 한 번 더 저장해 보고, 그 뒤로는 재시도하지 않는다", async () => {
+    saveAnswers.mockRejectedValue(networkError());
+    renderTake();
+    await waitForQuestion("스택의 특징으로 옳은 것은?");
+
+    fireEvent.click(screen.getByRole("radio", { name: /LIFO/ }));
+    await wait(0);
+    fireEvent.click(screen.getByRole("button", { name: "(임시) 최종 제출" }));
+    expect(await screen.findByRole("heading", { name: "제출 완료 화면" })).toBeInTheDocument();
+    await wait(0);
+    expect(saveAnswers).toHaveBeenCalledTimes(2);
+
+    await wait(60000);
+    expect(saveAnswers).toHaveBeenCalledTimes(2);
   });
 });
