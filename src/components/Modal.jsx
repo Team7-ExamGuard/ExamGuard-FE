@@ -4,7 +4,8 @@ import { useEffect } from "react";
 //   title   창 제목
 //   actions 아래쪽 버튼들 (없으면 버튼 줄을 그리지 않는다)
 //   onClose Esc 키로 닫을 때 부를 함수 (없으면 Esc로 닫히지 않는다)
-export default function Modal({ title, children, actions, onClose }) {
+//   wide    입력칸이 많은 창은 넓게 (기본 440 → 600)
+export default function Modal({ title, children, actions, onClose, wide = false }) {
   useEffect(() => {
     if (!onClose) return;
     const closeOnEsc = (e) => {
@@ -16,7 +17,7 @@ export default function Modal({ title, children, actions, onClose }) {
 
   return (
     <div className="modal-backdrop">
-      <div className="card modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div className={wide ? "card modal modal-wide" : "card modal"} role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <h2 id="modal-title" className="modal-title">
           {title}
         </h2>

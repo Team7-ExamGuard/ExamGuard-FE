@@ -18,6 +18,18 @@ export function formatMonthDayTime(value) {
   return `${d.getMonth() + 1}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+// ISO 문자열 → <input type="datetime-local">의 값 "2026-12-10T10:00" (이 컴퓨터 시간대, 없으면 "")
+export function toDateTimeLocal(value) {
+  if (!value) return "";
+  const d = new Date(value);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+// <input type="datetime-local">의 값 → ISO 문자열 (비어 있으면 null)
+export function fromDateTimeLocal(value) {
+  return value ? new Date(value).toISOString() : null;
+}
+
 // Date | ISO 문자열 → "14:00", 오늘이 아니면 "11.20 14:00"
 export function formatClock(value, now = Date.now()) {
   const d = new Date(value);
