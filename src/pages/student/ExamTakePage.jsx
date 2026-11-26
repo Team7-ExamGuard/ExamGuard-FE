@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { serverNow } from "../../api/client";
 import { getAnswers, getExam, getQuestions } from "../../api/studentExam";
 import ErrorMessage from "../../components/ErrorMessage";
-import useExamAnswers from "../../hooks/useExamAnswers";
+import Modal from "../../components/Modal";
+import useExamAnswers, { retryDelay } from "../../hooks/useExamAnswers";
 import useOnline from "../../hooks/useOnline";
 import { formatRemaining, formatTime } from "../../utils/format";
 
@@ -18,7 +19,8 @@ const TYPE_LABEL = {
 const isAnswered = (value) => value !== undefined && value !== null && value !== "";
 
 // 남은 시간 (서버 시각 기준). 이 부분만 0.25초마다 다시 그려지도록 따로 뺐다
-function RemainingTime({ endAt }) {
+// 0초가 되면 onTimeUp으로 알린다
+function RemainingTime({ endAt, onTimeUp }) {
   const [now, setNow] = useState(serverNow);
 
   useEffect(() => {
@@ -27,6 +29,12 @@ function RemainingTime({ endAt }) {
   }, []);
 
   const seconds = Math.ceil(Math.max(0, Date.parse(endAt) - now) / 1000);
+  const timeUp = seconds === 0;
+
+  useEffect(() => {
+    if (timeUp) onTimeUp();
+  }, [timeUp, onTimeUp]);
+
   return (
     <p className="take-timer">
       <span>남은 시간</span>
@@ -55,7 +63,13 @@ function SaveStatus({ status, savedAt }) {
 // 네비게이터 버튼 상태 글자 (저장 실패 > 답함 > 미답 순으로 우선)
 const navState = (saveFailed, answered) => (saveFailed ? "저장 실패" : answered ? "답함" : "미답");
 
-// TODO(4단계): 제출 모달, 시간 종료 시 입력 잠금·자동 제출 (EXAM_CLOSED·ALREADY_SUBMITTED로 저장이 실패한 경우 포함)
+// 더 제출할 필요가 없는 실패: 이미 제출했거나(다른 탭 등), 제출 가능 시간이 지나 서버가 마감함
+// → 완료 화면으로 가서 결과를 보여준다
+const isFinished = (err) => err?.code === "ALREADY_SUBMITTED" || err?.code === "EXAM_CLOSED";
+
+const submitErrorText = (err) =>
+  err?.status === 0 ? "인터넷 연결이 끊겨 제출하지 못했어요." : err?.message || "제출하지 못했어요.";
+
 export default function ExamTakePage() {
   const { examId } = useParams();
   const navigate = useNavigate();
@@ -64,8 +78,25 @@ export default function ExamTakePage() {
   const [current, setCurrent] = useState(0); // 보고 있는 문항 위치 (0부터)
   const [error, setError] = useState("");
   // answers: { [문항 id]: 객관식은 보기 번호(0부터), 단답형은 문자열 }
-  const { answers, setAnswer, restore, saveState, saveNow, isSaveFailed } = useExamAnswers(examId);
+  const { answers, setAnswer, restore, saveState, saveNow, isSaveFailed, submit } = useExamAnswers(examId);
   const online = useOnline();
+
+  const [confirming, setConfirming] = useState(false); // 제출 확인 창이 열려 있는지
+  const [submitting, setSubmitting] = useState(false); // 확인 창에서 제출 요청 중인지
+  const [submitError, setSubmitError] = useState("");
+  const [timeUp, setTimeUp] = useState(false); // 시험 시간이 끝났는지 (입력 잠금 + 자동 제출)
+  const locked = timeUp || submitting; // 답을 바꿀 수 없는 상태
+
+  // 제출이 끝나면 완료 화면으로 (replace: 뒤로 가기로 응시 화면에 돌아오지 않게)
+  const goDone = useCallback(
+    (state) => navigate(`/exam/${examId}/done`, { replace: true, state }),
+    [examId, navigate],
+  );
+
+  const handleTimeUp = useCallback(() => {
+    setTimeUp(true);
+    setSubmitError("");
+  }, []);
 
   // 시험 정보·문항·저장된 답안 불러오기
   useEffect(() => {
@@ -97,6 +128,36 @@ export default function ExamTakePage() {
       cancelled = true;
     };
   }, [examId, navigate, restore]);
+
+  // 시간이 끝나면 자동 제출. 실패하면 간격을 늘려 가며 다시 시도한다
+  // (서버는 종료 후 잠깐(유예 시간) 제출을 받고, 그 뒤엔 마지막 저장 답안으로 마감하고 EXAM_CLOSED를 돌려준다)
+  useEffect(() => {
+    if (!timeUp) return;
+    let stopped = false;
+    let timer = null;
+    let failCount = 0;
+
+    const trySubmit = () => {
+      submit().then(
+        () => {
+          if (!stopped) goDone({ autoSubmitted: true });
+        },
+        (err) => {
+          if (stopped) return;
+          if (isFinished(err)) return goDone({ autoSubmitted: true });
+          failCount += 1;
+          setSubmitError(`${submitErrorText(err)} 다시 시도하는 중이에요...`);
+          timer = setTimeout(trySubmit, retryDelay(failCount));
+        },
+      );
+    };
+    trySubmit();
+
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [timeUp, submit, goDone]);
 
   if (error) {
     return (
@@ -132,6 +193,27 @@ export default function ExamTakePage() {
   const isFirst = current === 0;
   const isLast = current === questions.length - 1;
 
+  const openConfirm = () => {
+    setSubmitError("");
+    setConfirming(true);
+  };
+  const closeConfirm = () => setConfirming(false);
+
+  // 확인 창의 "제출하기"
+  const submitNow = async () => {
+    setSubmitting(true);
+    setSubmitError("");
+    try {
+      await submit();
+      goDone();
+    } catch (err) {
+      if (isFinished(err)) return goDone();
+      setSubmitting(false);
+      setSubmitError(`${submitErrorText(err)} 잠시 뒤 다시 시도해 주세요.`);
+      saveNow(); // 제출하지 못한 답안은 다시 자동 저장으로
+    }
+  };
+
   // 지금 문항의 답 바꾸기
   // 객관식은 클릭 한 번이면 답이 끝나니 바로 저장하고, 단답형은 입력이 멈출 때까지 기다렸다 저장한다
   // (단답형도 입력칸을 벗어나면(blur) 기다리지 않고 바로 저장)
@@ -143,7 +225,7 @@ export default function ExamTakePage() {
         <h1 className="take-title">{exam.title}</h1>
         <div className="take-bar-side">
           <SaveStatus status={saveState.status} savedAt={saveState.savedAt} />
-          <RemainingTime endAt={exam.endAt} />
+          <RemainingTime endAt={exam.endAt} onTimeUp={handleTimeUp} />
         </div>
       </div>
 
@@ -200,6 +282,7 @@ export default function ExamTakePage() {
                     type="radio"
                     name={`question-${question.id}`}
                     checked={answers[question.id] === i}
+                    disabled={locked}
                     onChange={() => answerCurrent(i, { immediate: true })}
                   />
                   <span className="take-option-no">{i + 1}</span>
@@ -214,6 +297,7 @@ export default function ExamTakePage() {
               placeholder="답을 입력하세요"
               autoComplete="off"
               value={answers[question.id] ?? ""}
+              disabled={locked}
               onChange={(e) => answerCurrent(e.target.value)}
               onBlur={() => saveNow()}
             />
@@ -231,11 +315,44 @@ export default function ExamTakePage() {
       </div>
 
       <div className="take-footer">
-        {/* TODO(5단계): 확인 모달(미답 수, 제출 후 수정 불가) + 제출 API */}
-        <button type="button" className="btn btn-primary" onClick={() => navigate(`/exam/${examId}/done`)}>
-          (임시) 최종 제출
+        <button type="button" className="btn btn-primary" disabled={locked} onClick={openConfirm}>
+          최종 제출
         </button>
       </div>
+
+      {confirming && !timeUp && (
+        <Modal
+          title="답안을 제출할까요?"
+          onClose={submitting ? undefined : closeConfirm}
+          actions={
+            <>
+              <button type="button" className="btn btn-ghost" disabled={submitting} onClick={closeConfirm} autoFocus>
+                취소
+              </button>
+              <button type="button" className="btn btn-primary" disabled={submitting} onClick={submitNow}>
+                {submitting ? "제출 중..." : "제출하기"}
+              </button>
+            </>
+          }
+        >
+          {questions.length > answeredCount ? (
+            <p>
+              답하지 않은 문항이 <strong className="modal-warn">{questions.length - answeredCount}개</strong> 있어요.
+            </p>
+          ) : (
+            <p>모든 문항에 답했어요.</p>
+          )}
+          <p>제출한 뒤에는 답안을 고칠 수 없어요.</p>
+          <ErrorMessage>{submitError}</ErrorMessage>
+        </Modal>
+      )}
+
+      {timeUp && (
+        <Modal title="시험 시간이 끝났어요">
+          <p>더 이상 답안을 고칠 수 없어요. 지금까지 작성한 답안을 제출하고 있어요.</p>
+          <ErrorMessage>{submitError}</ErrorMessage>
+        </Modal>
+      )}
     </main>
   );
 }
