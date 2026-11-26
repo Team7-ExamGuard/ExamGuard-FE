@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getAnswers, saveAnswers } from "../api/studentExam";
-import { getJSON, setJSON, STORAGE_KEYS } from "../utils/storage";
+import { getAnswers, saveAnswers, submitExam } from "../api/studentExam";
+import { getJSON, remove, setJSON, STORAGE_KEYS } from "../utils/storage";
 
 export const SAVE_DELAY_MS = 2000; // 마지막 입력 후 이만큼 지나면 서버에 저장 (명세: 2~3초)
 const RETRY_FIRST_MS = 1000; // 저장 실패 후 첫 재시도까지 기다리는 시간
@@ -49,6 +49,7 @@ export default function useExamAnswers(examId) {
   const savingRef = useRef(false); // 저장 요청이 진행 중인지
   const flushAgainRef = useRef(false); // 저장 중에 저장 요청이 또 들어왔는지
   const activeRef = useRef(false); // 화면에 떠 있는지 (떠난 뒤에는 재시도를 예약하지 않는다)
+  const stoppedRef = useRef(false); // 제출 중·제출 후라서 자동 저장을 멈췄는지
   const flushRef = useRef(null); // 재시도 타이머에서 부를 flush (flush 안에서 자기 자신을 바로 쓸 수 없어서)
 
   // 이 브라우저의 답안 보관 (서버 저장과 상관없이 바로. 새로고침·네트워크 장애 대비)
@@ -61,6 +62,7 @@ export default function useExamAnswers(examId) {
   const flush = useCallback(async () => {
     clearTimeout(timerRef.current);
     timerRef.current = null;
+    if (stoppedRef.current) return; // 제출 중이면 저장하지 않는다 (답안은 제출 요청에 같이 간다)
     if (savingRef.current) {
       // 요청을 겹쳐 보내지 않고, 진행 중인 저장이 끝나면 이어서 한 번 더 저장한다
       flushAgainRef.current = true;
@@ -73,7 +75,7 @@ export default function useExamAnswers(examId) {
       do {
         flushAgainRef.current = false;
         const { version, answers: snapshot } = latestRef.current;
-        if (version <= savedVersionRef.current) break;
+        if (version <= savedVersionRef.current || stoppedRef.current) break;
 
         // 재시도 중이면 성공할 때까지 "재시도 중"을 그대로 보여준다
         setSaveState((prev) => (prev.status === "retrying" ? prev : { ...prev, status: "saving" }));
@@ -102,7 +104,7 @@ export default function useExamAnswers(examId) {
       } while (flushAgainRef.current);
     } catch (err) {
       failCountRef.current += 1;
-      const retry = isRetryable(err) && activeRef.current;
+      const retry = isRetryable(err) && activeRef.current && !stoppedRef.current;
       setSaveState((prev) => ({ ...prev, status: retry ? "retrying" : "failed" }));
       if (retry) timerRef.current = setTimeout(() => flushRef.current(), retryDelay(failCountRef.current));
     } finally {
@@ -156,6 +158,23 @@ export default function useExamAnswers(examId) {
     [flush, keepLocal],
   );
 
+  // 최종 제출: 자동 저장을 멈추고 지금 답안(가장 최근 version)을 제출한다
+  // 성공하면 이 브라우저의 보관본을 지우고, 실패하면 에러를 그대로 던진다 (처리는 화면에서)
+  const submit = useCallback(async () => {
+    stoppedRef.current = true;
+    clearTimeout(timerRef.current);
+    timerRef.current = null;
+    try {
+      const { version, answers: latest } = latestRef.current;
+      const res = await submitExam(examId, { version, answers: latest });
+      remove(STORAGE_KEYS.answers(examId)); // 제출했으니 더 보관할 필요 없다
+      return res;
+    } catch (err) {
+      stoppedRef.current = false; // 제출하지 못했으니 다시 자동 저장할 수 있게
+      throw err;
+    }
+  }, [examId]);
+
   // 재시도 타이머가 항상 최신 flush를 부르도록
   useEffect(() => {
     flushRef.current = flush;
@@ -185,5 +204,5 @@ export default function useExamAnswers(examId) {
   const isSaveFailed = (questionId) => failing && answers[questionId] !== savedAnswers[questionId];
 
   // saveNow: 기다리지 않고 지금 저장 (단답형 입력칸을 벗어날 때 등)
-  return { answers, setAnswer, restore, saveState, saveNow: flush, isSaveFailed };
+  return { answers, setAnswer, restore, saveState, saveNow: flush, isSaveFailed, submit };
 }

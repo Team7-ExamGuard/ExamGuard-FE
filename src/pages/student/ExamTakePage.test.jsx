@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import ExamTakePage from "./ExamTakePage";
 import { ApiError } from "../../api/client";
-import { getAnswers, getExam, getQuestions, saveAnswers } from "../../api/studentExam";
+import { getAnswers, getExam, getQuestions, saveAnswers, submitExam } from "../../api/studentExam";
 
 // 서버 대신 응답을 직접 정한다
 vi.mock("../../api/studentExam", () => ({
@@ -11,6 +11,7 @@ vi.mock("../../api/studentExam", () => ({
   getQuestions: vi.fn(),
   getAnswers: vi.fn(),
   saveAnswers: vi.fn(),
+  submitExam: vi.fn(),
 }));
 
 const MIN = 60 * 1000;
@@ -35,13 +36,24 @@ const QUESTIONS = [
 const NO_ANSWERS = { version: 0, answers: {}, savedAt: null };
 const LOCAL_KEY = "answers:1";
 
+// 완료 화면 자리 (자동 제출로 왔는지도 보여준다)
+function DonePage() {
+  const { state } = useLocation();
+  return (
+    <>
+      <h1>제출 완료 화면</h1>
+      {state?.autoSubmitted && <p>자동 제출됨</p>}
+    </>
+  );
+}
+
 const renderTake = () =>
   render(
     <MemoryRouter initialEntries={["/exam/1/take"]}>
       <Routes>
         <Route path="/exam/:examId/take" element={<ExamTakePage />} />
         <Route path="/exam/:examId/wait" element={<h1>대기 화면</h1>} />
-        <Route path="/exam/:examId/done" element={<h1>제출 완료 화면</h1>} />
+        <Route path="/exam/:examId/done" element={<DonePage />} />
         <Route path="/exam/join" element={<h1>시험 코드 입력</h1>} />
       </Routes>
     </MemoryRouter>,
@@ -58,6 +70,7 @@ beforeEach(() => {
   getQuestions.mockResolvedValue(QUESTIONS);
   getAnswers.mockResolvedValue(NO_ANSWERS);
   saveAnswers.mockImplementation((_, { version }) => Promise.resolve({ version, savedAt: new Date().toISOString() }));
+  submitExam.mockImplementation(() => Promise.resolve({ submittedAt: new Date().toISOString() }));
 });
 
 describe("시험 응시", () => {
@@ -296,13 +309,12 @@ describe("답안 자동 저장", () => {
   });
 
   test("저장을 기다리는 중에 화면을 떠나면 바로 저장한다", async () => {
-    renderTake();
+    const { unmount } = renderTake();
     await waitForQuestion("스택의 특징으로 옳은 것은?");
 
     fireEvent.change(openShortAnswer(), { target: { value: "80" } });
-    fireEvent.click(screen.getByRole("button", { name: "(임시) 최종 제출" }));
+    unmount(); // 다른 화면으로 이동한 것처럼
 
-    expect(await screen.findByRole("heading", { name: "제출 완료 화면" })).toBeInTheDocument();
     expect(saveAnswers).toHaveBeenCalledWith("1", { version: 1, answers: { 12: "80" }, saveFailCount: 0 });
   });
 });
@@ -446,17 +458,133 @@ describe("저장 실패 대비", () => {
 
   test("재시도를 기다리는 중에 화면을 떠나면 한 번 더 저장해 보고, 그 뒤로는 재시도하지 않는다", async () => {
     saveAnswers.mockRejectedValue(networkError());
-    renderTake();
+    const { unmount } = renderTake();
     await waitForQuestion("스택의 특징으로 옳은 것은?");
 
     fireEvent.click(screen.getByRole("radio", { name: /LIFO/ }));
     await wait(0);
-    fireEvent.click(screen.getByRole("button", { name: "(임시) 최종 제출" }));
-    expect(await screen.findByRole("heading", { name: "제출 완료 화면" })).toBeInTheDocument();
+    unmount(); // 다른 화면으로 이동한 것처럼
     await wait(0);
     expect(saveAnswers).toHaveBeenCalledTimes(2);
 
     await wait(60000);
     expect(saveAnswers).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("최종 제출", () => {
+  useFakeClock();
+
+  const openConfirm = () => {
+    fireEvent.click(screen.getByRole("button", { name: "최종 제출" }));
+    return screen.getByRole("dialog", { name: "답안을 제출할까요?" });
+  };
+
+  test("최종 제출을 누르면 미답 수와 '제출 후 수정 불가' 안내를 보여주고, 취소하면 닫힌다", async () => {
+    renderTake();
+    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    fireEvent.click(screen.getByRole("radio", { name: /LIFO/ }));
+
+    const dialog = openConfirm();
+    expect(dialog).toHaveTextContent("답하지 않은 문항이 2개 있어요.");
+    expect(dialog).toHaveTextContent("제출한 뒤에는 답안을 고칠 수 없어요.");
+
+    fireEvent.click(screen.getByRole("button", { name: "취소" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(submitExam).not.toHaveBeenCalled();
+  });
+
+  test("모든 문항에 답했으면 그렇게 알려주고, Esc 키로도 닫힌다", async () => {
+    getAnswers.mockResolvedValue({ version: 3, answers: { 11: 1, 12: "80", 13: 1 }, savedAt: new Date().toISOString() });
+    renderTake();
+    await waitForQuestion("스택의 특징으로 옳은 것은?");
+
+    expect(openConfirm()).toHaveTextContent("모든 문항에 답했어요.");
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  test("제출하기를 누르면 가장 최근 답안을 제출하고 완료 화면으로 이동한다", async () => {
+    renderTake();
+    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    fireEvent.change(openShortAnswer(), { target: { value: "80" } }); // 아직 서버에 저장 전
+
+    openConfirm();
+    fireEvent.click(screen.getByRole("button", { name: "제출하기" }));
+
+    expect(await screen.findByRole("heading", { name: "제출 완료 화면" })).toBeInTheDocument();
+    expect(submitExam).toHaveBeenCalledWith("1", { version: 1, answers: { 12: "80" } });
+    expect(localStorage.getItem(LOCAL_KEY)).toBeNull(); // 제출했으니 보관본은 지운다
+    await wait(3000);
+    expect(saveAnswers).not.toHaveBeenCalled(); // 예약돼 있던 자동 저장은 취소됐다
+  });
+
+  test("제출에 실패하면 창에 이유를 보여주고, 다시 누르면 다시 제출한다", async () => {
+    submitExam.mockRejectedValueOnce(networkError());
+    renderTake();
+    await waitForQuestion("스택의 특징으로 옳은 것은?");
+
+    const dialog = openConfirm();
+    fireEvent.click(screen.getByRole("button", { name: "제출하기" }));
+    expect(screen.getByRole("button", { name: "제출 중..." })).toBeDisabled();
+    await wait(0);
+    expect(dialog).toHaveTextContent("인터넷 연결이 끊겨 제출하지 못했어요.");
+
+    fireEvent.click(screen.getByRole("button", { name: "제출하기" }));
+    expect(await screen.findByRole("heading", { name: "제출 완료 화면" })).toBeInTheDocument();
+    expect(submitExam).toHaveBeenCalledTimes(2);
+  });
+
+  test("이미 제출된 시험이면(다른 탭 등) 완료 화면으로 이동한다", async () => {
+    submitExam.mockRejectedValueOnce(new ApiError(409, "ALREADY_SUBMITTED", "이미 제출한 시험입니다."));
+    renderTake();
+    await waitForQuestion("스택의 특징으로 옳은 것은?");
+
+    openConfirm();
+    fireEvent.click(screen.getByRole("button", { name: "제출하기" }));
+    expect(await screen.findByRole("heading", { name: "제출 완료 화면" })).toBeInTheDocument();
+  });
+});
+
+describe("시간 종료", () => {
+  useFakeClock();
+
+  // 2초 뒤에 끝나는 시험
+  beforeEach(() => {
+    getExam.mockResolvedValue({ ...EXAM, endAt: iso(Date.now() + 2000) });
+  });
+
+  test("시간이 끝나면 입력을 잠그고 지금 답안을 자동으로 제출한 뒤 완료 화면으로 이동한다", async () => {
+    let finishSubmit;
+    submitExam.mockImplementation(() => new Promise((resolve) => (finishSubmit = resolve)));
+    renderTake();
+    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    fireEvent.click(screen.getByRole("radio", { name: /LIFO/ }));
+
+    await wait(2500);
+    expect(screen.getByRole("dialog", { name: "시험 시간이 끝났어요" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /FIFO/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "최종 제출" })).toBeDisabled();
+    expect(submitExam).toHaveBeenCalledWith("1", { version: 1, answers: { 11: 1 } });
+
+    await act(async () => finishSubmit({ submittedAt: new Date().toISOString() }));
+    expect(await screen.findByRole("heading", { name: "제출 완료 화면" })).toBeInTheDocument();
+    expect(screen.getByText("자동 제출됨")).toBeInTheDocument();
+  });
+
+  test("자동 제출에 실패하면 다시 시도하고, 서버가 이미 마감했으면(EXAM_CLOSED) 완료 화면으로 이동한다", async () => {
+    submitExam
+      .mockRejectedValueOnce(networkError())
+      .mockRejectedValueOnce(new ApiError(409, "EXAM_CLOSED", "제출 가능 시간이 지났습니다."));
+    renderTake();
+    await waitForQuestion("스택의 특징으로 옳은 것은?");
+
+    await wait(2500);
+    expect(screen.getByRole("dialog", { name: "시험 시간이 끝났어요" })).toHaveTextContent("다시 시도하는 중이에요");
+    expect(submitExam).toHaveBeenCalledTimes(1);
+
+    await wait(1000);
+    expect(submitExam).toHaveBeenCalledTimes(2);
+    expect(await screen.findByRole("heading", { name: "제출 완료 화면" })).toBeInTheDocument();
   });
 });
