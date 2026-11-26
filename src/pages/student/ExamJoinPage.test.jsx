@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import App from "../../App";
 import { getDb, resetMockDb } from "../../api/mock/db";
 
-const STUDENT1 = { loginId: "student1", name: "김학생", role: "STUDENT", accessToken: "mock-token-student1" };
+const STUDENT1 = { loginId: "student1", name: "김서준", role: "STUDENT", accessToken: "mock-token-student1" };
 
 beforeEach(() => {
   localStorage.clear();

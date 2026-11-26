@@ -19,7 +19,7 @@ const iso = (ms) => new Date(ms).toISOString();
 
 const EXAM = {
   id: 1,
-  title: "자료구조 중간고사",
+  title: "중2 수학 1단원 평가",
   status: "OPEN",
   startAt: iso(Date.now() - 10 * MIN),
   endAt: iso(Date.now() + 50 * MIN),
@@ -28,9 +28,9 @@ const EXAM = {
 };
 
 const QUESTIONS = [
-  { id: 11, order: 1, type: "MULTIPLE_CHOICE", content: "스택의 특징으로 옳은 것은?", options: ["FIFO", "LIFO", "랜덤 접근", "우선순위 기반"] },
-  { id: 12, order: 2, type: "SHORT_ANSWER", content: "HTTP 기본 포트 번호는?", options: null },
-  { id: 13, order: 3, type: "MULTIPLE_CHOICE", content: "시간 복잡도 O(log n)인 탐색은?", options: ["선형 탐색", "이진 탐색", "깊이 우선 탐색", "버블 정렬"] },
+  { id: 11, order: 1, type: "MULTIPLE_CHOICE", content: "다음 중 유리수가 아닌 것은?", options: ["0.5", "-3", "√2", "2/3"] },
+  { id: 12, order: 2, type: "SHORT_ANSWER", content: "0.333…을 기약분수로 나타내면?", options: null },
+  { id: 13, order: 3, type: "MULTIPLE_CHOICE", content: "(-2)³의 값은?", options: ["-8", "-6", "6", "8"] },
 ];
 
 const NO_ANSWERS = { version: 0, answers: {}, savedAt: null };
@@ -65,7 +65,7 @@ const waitForQuestion = (content) => screen.findByRole("heading", { level: 2, na
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
-  localStorage.setItem("user", JSON.stringify({ loginId: "student1", name: "김학생", role: "STUDENT" }));
+  localStorage.setItem("user", JSON.stringify({ loginId: "student1", name: "김서준", role: "STUDENT" }));
   getExam.mockResolvedValue(EXAM);
   getQuestions.mockResolvedValue(QUESTIONS);
   getAnswers.mockResolvedValue(NO_ANSWERS);
@@ -77,8 +77,8 @@ describe("시험 응시", () => {
   test("제목, 남은 시간, 첫 문항과 문항 번호를 보여준다", async () => {
     renderTake();
 
-    expect(await waitForQuestion("스택의 특징으로 옳은 것은?")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1, name: "자료구조 중간고사" })).toBeInTheDocument();
+    expect(await waitForQuestion("다음 중 유리수가 아닌 것은?")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "중2 수학 1단원 평가" })).toBeInTheDocument();
     expect(screen.getByRole("timer")).toHaveTextContent(/^(49|50):\d\d$/);
     expect(screen.getByText("1번 · 객관식")).toBeInTheDocument();
     expect(screen.getAllByRole("radio")).toHaveLength(4);
@@ -89,23 +89,23 @@ describe("시험 응시", () => {
 
   test("객관식 보기를 고르면 답함으로 바뀐다", async () => {
     renderTake();
-    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    await waitForQuestion("다음 중 유리수가 아닌 것은?");
 
-    fireEvent.click(screen.getByRole("radio", { name: /LIFO/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /-3/ }));
 
-    expect(screen.getByRole("radio", { name: /LIFO/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /-3/ })).toBeChecked();
     expect(screen.getByRole("button", { name: "1번 (답함)" })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "문항 목록" })).toHaveTextContent("1 / 3 답함");
   });
 
   test("단답형은 입력하면 답함, 지우면 다시 미답이 된다", async () => {
     renderTake();
-    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    await waitForQuestion("다음 중 유리수가 아닌 것은?");
     fireEvent.click(screen.getByRole("button", { name: "2번 (미답)" }));
 
     const input = screen.getByLabelText("답 입력");
-    fireEvent.change(input, { target: { value: "80" } });
-    expect(input).toHaveValue("80");
+    fireEvent.change(input, { target: { value: "1/3" } });
+    expect(input).toHaveValue("1/3");
     expect(screen.getByRole("button", { name: "2번 (답함)" })).toBeInTheDocument();
 
     fireEvent.change(input, { target: { value: "" } });
@@ -114,14 +114,14 @@ describe("시험 응시", () => {
 
   test("이전/다음으로 이동하고, 처음과 끝에서는 버튼이 비활성화된다", async () => {
     renderTake();
-    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    await waitForQuestion("다음 중 유리수가 아닌 것은?");
     expect(screen.getByRole("button", { name: "이전" })).toBeDisabled();
 
     fireEvent.click(screen.getByRole("button", { name: "다음" }));
     expect(screen.getByText("2번 · 단답형")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "다음" }));
-    expect(await waitForQuestion("시간 복잡도 O(log n)인 탐색은?")).toBeInTheDocument();
+    expect(await waitForQuestion("(-2)³의 값은?")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "다음" })).toBeDisabled();
 
     fireEvent.click(screen.getByRole("button", { name: "이전" }));
@@ -130,13 +130,13 @@ describe("시험 응시", () => {
 
   test("다른 문항에 갔다 와도 고른 답이 유지된다", async () => {
     renderTake();
-    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    await waitForQuestion("다음 중 유리수가 아닌 것은?");
 
-    fireEvent.click(screen.getByRole("radio", { name: /LIFO/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /-3/ }));
     fireEvent.click(screen.getByRole("button", { name: "3번 (미답)" }));
     fireEvent.click(screen.getByRole("button", { name: "1번 (답함)" }));
 
-    expect(screen.getByRole("radio", { name: /LIFO/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /-3/ })).toBeChecked();
   });
 
   test("아직 시작 전이면 대기 화면으로 이동한다", async () => {
@@ -188,9 +188,9 @@ describe("답안 자동 저장", () => {
 
   test("객관식은 고르자마자 서버에 저장한다", async () => {
     renderTake();
-    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    await waitForQuestion("다음 중 유리수가 아닌 것은?");
 
-    fireEvent.click(screen.getByRole("radio", { name: /LIFO/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /-3/ }));
     expect(saveStatus()).toHaveTextContent("저장 중...");
     expect(saveAnswers).toHaveBeenCalledWith("1", { version: 1, answers: { 11: 1 }, saveFailCount: 0 });
 
@@ -200,10 +200,10 @@ describe("답안 자동 저장", () => {
 
   test("객관식을 저장하는 중에 다시 고르면, 끝난 뒤 마지막 답을 이어서 저장한다", async () => {
     renderTake();
-    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    await waitForQuestion("다음 중 유리수가 아닌 것은?");
 
-    fireEvent.click(screen.getByRole("radio", { name: /LIFO/ }));
-    fireEvent.click(screen.getByRole("radio", { name: /FIFO/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /-3/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /0\.5/ }));
     expect(saveAnswers).toHaveBeenCalledTimes(1); // 요청을 겹쳐 보내지 않는다
 
     await wait(0);
@@ -214,27 +214,27 @@ describe("답안 자동 저장", () => {
 
   test("단답형은 입력이 멈추고 2초가 지나면 서버에 저장한다", async () => {
     renderTake();
-    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    await waitForQuestion("다음 중 유리수가 아닌 것은?");
 
-    fireEvent.change(openShortAnswer(), { target: { value: "80" } });
+    fireEvent.change(openShortAnswer(), { target: { value: "1/3" } });
     expect(saveStatus()).toHaveTextContent("저장 대기 중");
 
     await wait(1900);
     expect(saveAnswers).not.toHaveBeenCalled();
 
     await wait(100);
-    expect(saveAnswers).toHaveBeenCalledWith("1", { version: 1, answers: { 12: "80" }, saveFailCount: 0 });
+    expect(saveAnswers).toHaveBeenCalledWith("1", { version: 1, answers: { 12: "1/3" }, saveFailCount: 0 });
     expect(saveStatus()).toHaveTextContent(/^저장 완료 \(\d\d:\d\d:\d\d\)$/);
   });
 
   test("단답형은 입력칸을 벗어나면 기다리지 않고 바로 저장한다", async () => {
     renderTake();
-    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    await waitForQuestion("다음 중 유리수가 아닌 것은?");
 
     const input = openShortAnswer();
-    fireEvent.change(input, { target: { value: "80" } });
+    fireEvent.change(input, { target: { value: "1/3" } });
     fireEvent.blur(input);
-    expect(saveAnswers).toHaveBeenCalledWith("1", { version: 1, answers: { 12: "80" }, saveFailCount: 0 });
+    expect(saveAnswers).toHaveBeenCalledWith("1", { version: 1, answers: { 12: "1/3" }, saveFailCount: 0 });
 
     await wait(0);
     expect(saveStatus()).toHaveTextContent("저장 완료");
@@ -244,7 +244,7 @@ describe("답안 자동 저장", () => {
 
   test("바꾼 답이 없으면 입력칸을 벗어나도 저장하지 않는다", async () => {
     renderTake();
-    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    await waitForQuestion("다음 중 유리수가 아닌 것은?");
 
     fireEvent.blur(openShortAnswer());
     await wait(0);
@@ -253,34 +253,34 @@ describe("답안 자동 저장", () => {
 
   test("단답형을 연달아 입력하면 마지막 입력 기준으로 한 번만 저장한다", async () => {
     renderTake();
-    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    await waitForQuestion("다음 중 유리수가 아닌 것은?");
 
     const input = openShortAnswer();
     fireEvent.change(input, { target: { value: "8" } });
     await wait(1000);
-    fireEvent.change(input, { target: { value: "80" } });
+    fireEvent.change(input, { target: { value: "1/3" } });
     await wait(2000);
 
     expect(saveAnswers).toHaveBeenCalledTimes(1);
-    expect(saveAnswers).toHaveBeenCalledWith("1", { version: 2, answers: { 12: "80" }, saveFailCount: 0 });
+    expect(saveAnswers).toHaveBeenCalledWith("1", { version: 2, answers: { 12: "1/3" }, saveFailCount: 0 });
   });
 
   test("입력하면 서버 저장 전에 이 브라우저에 바로 보관한다", async () => {
     renderTake();
-    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    await waitForQuestion("다음 중 유리수가 아닌 것은?");
 
-    fireEvent.change(openShortAnswer(), { target: { value: "80" } });
+    fireEvent.change(openShortAnswer(), { target: { value: "1/3" } });
 
-    expect(JSON.parse(localStorage.getItem(LOCAL_KEY))).toEqual({ loginId: "student1", version: 1, answers: { 12: "80" } });
+    expect(JSON.parse(localStorage.getItem(LOCAL_KEY))).toEqual({ loginId: "student1", version: 1, answers: { 12: "1/3" } });
     expect(saveAnswers).not.toHaveBeenCalled();
   });
 
   test("서버에 저장된 답안을 복원한다", async () => {
-    getAnswers.mockResolvedValue({ version: 3, answers: { 11: 1, 12: "80" }, savedAt: new Date().toISOString() });
+    getAnswers.mockResolvedValue({ version: 3, answers: { 11: 1, 12: "1/3" }, savedAt: new Date().toISOString() });
     renderTake();
-    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    await waitForQuestion("다음 중 유리수가 아닌 것은?");
 
-    expect(screen.getByRole("radio", { name: /LIFO/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /-3/ })).toBeChecked();
     expect(screen.getByRole("navigation", { name: "문항 목록" })).toHaveTextContent("2 / 3 답함");
     expect(saveStatus()).toHaveTextContent(/^저장 완료 \(\d\d:\d\d:\d\d\)$/);
     expect(saveAnswers).not.toHaveBeenCalled();
@@ -290,9 +290,9 @@ describe("답안 자동 저장", () => {
     getAnswers.mockResolvedValue({ version: 3, answers: { 11: 1 }, savedAt: new Date().toISOString() });
     localStorage.setItem(LOCAL_KEY, JSON.stringify({ loginId: "student1", version: 5, answers: { 11: 2 } }));
     renderTake();
-    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    await waitForQuestion("다음 중 유리수가 아닌 것은?");
 
-    expect(screen.getByRole("radio", { name: /랜덤 접근/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /√2/ })).toBeChecked();
     await wait(0);
     expect(saveAnswers).toHaveBeenCalledWith("1", { version: 5, answers: { 11: 2 }, saveFailCount: 0 });
   });
@@ -300,9 +300,9 @@ describe("답안 자동 저장", () => {
   test("같은 브라우저에 남은 다른 학생의 답안은 무시한다", async () => {
     localStorage.setItem(LOCAL_KEY, JSON.stringify({ loginId: "student2", version: 9, answers: { 11: 3 } }));
     renderTake();
-    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    await waitForQuestion("다음 중 유리수가 아닌 것은?");
 
-    expect(screen.getByRole("radio", { name: /우선순위 기반/ })).not.toBeChecked();
+    expect(screen.getByRole("radio", { name: /2\/3/ })).not.toBeChecked();
     expect(screen.getByRole("navigation", { name: "문항 목록" })).toHaveTextContent("0 / 3 답함");
     await wait(0);
     expect(saveAnswers).not.toHaveBeenCalled();
@@ -310,12 +310,12 @@ describe("답안 자동 저장", () => {
 
   test("저장을 기다리는 중에 화면을 떠나면 바로 저장한다", async () => {
     const { unmount } = renderTake();
-    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    await waitForQuestion("다음 중 유리수가 아닌 것은?");
 
-    fireEvent.change(openShortAnswer(), { target: { value: "80" } });
+    fireEvent.change(openShortAnswer(), { target: { value: "1/3" } });
     unmount(); // 다른 화면으로 이동한 것처럼
 
-    expect(saveAnswers).toHaveBeenCalledWith("1", { version: 1, answers: { 12: "80" }, saveFailCount: 0 });
+    expect(saveAnswers).toHaveBeenCalledWith("1", { version: 1, answers: { 12: "1/3" }, saveFailCount: 0 });
   });
 });
 
@@ -336,9 +336,9 @@ describe("저장 실패 대비", () => {
   test("네트워크 오류로 저장에 실패하면 '저장 실패, 재시도 중'을 보여주고 1초 뒤 다시 저장한다", async () => {
     saveAnswers.mockRejectedValueOnce(networkError());
     renderTake();
-    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    await waitForQuestion("다음 중 유리수가 아닌 것은?");
 
-    fireEvent.click(screen.getByRole("radio", { name: /LIFO/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /-3/ }));
     await wait(0);
     expect(saveStatus()).toHaveTextContent("저장 실패, 재시도 중");
 
@@ -354,9 +354,9 @@ describe("저장 실패 대비", () => {
   test("실패가 이어지면 1초, 2초, 4초로 점점 오래 기다렸다 다시 시도한다", async () => {
     saveAnswers.mockRejectedValueOnce(networkError()).mockRejectedValueOnce(networkError()).mockRejectedValueOnce(networkError());
     renderTake();
-    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    await waitForQuestion("다음 중 유리수가 아닌 것은?");
 
-    fireEvent.click(screen.getByRole("radio", { name: /LIFO/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /-3/ }));
     await wait(0);
     expect(saveAnswers).toHaveBeenCalledTimes(1);
 
@@ -379,11 +379,11 @@ describe("저장 실패 대비", () => {
   test("재시도를 기다리는 중에 답을 바꾸면 기다리지 않고 바로 저장한다 (실패 횟수도 함께)", async () => {
     saveAnswers.mockRejectedValueOnce(networkError());
     renderTake();
-    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    await waitForQuestion("다음 중 유리수가 아닌 것은?");
 
-    fireEvent.click(screen.getByRole("radio", { name: /LIFO/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /-3/ }));
     await wait(0);
-    fireEvent.click(screen.getByRole("radio", { name: /FIFO/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /0\.5/ }));
     await wait(0);
 
     expect(saveAnswers).toHaveBeenLastCalledWith("1", { version: 2, answers: { 11: 0 }, saveFailCount: 1 });
@@ -395,9 +395,9 @@ describe("저장 실패 대비", () => {
   test("다시 보내도 안 되는 실패(시험 종료)는 '저장 실패'만 보여주고 재시도하지 않는다", async () => {
     saveAnswers.mockRejectedValueOnce(new ApiError(409, "EXAM_CLOSED", "시험 시간이 끝났습니다."));
     renderTake();
-    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    await waitForQuestion("다음 중 유리수가 아닌 것은?");
 
-    fireEvent.click(screen.getByRole("radio", { name: /LIFO/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /-3/ }));
     await wait(0);
     expect(saveStatus()).toHaveTextContent(/^저장 실패$/);
 
@@ -406,12 +406,12 @@ describe("저장 실패 대비", () => {
   });
 
   test("서버에 저장하지 못한 문항은 네비게이터에 '저장 실패'로 표시하고, 저장되면 '답함'으로 바뀐다", async () => {
-    getAnswers.mockResolvedValue({ version: 1, answers: { 12: "80" }, savedAt: new Date().toISOString() });
+    getAnswers.mockResolvedValue({ version: 1, answers: { 12: "1/3" }, savedAt: new Date().toISOString() });
     saveAnswers.mockRejectedValueOnce(networkError());
     renderTake();
-    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    await waitForQuestion("다음 중 유리수가 아닌 것은?");
 
-    fireEvent.click(screen.getByRole("radio", { name: /LIFO/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /-3/ }));
     await wait(0);
     expect(screen.getByRole("button", { name: "1번 (저장 실패)" })).toHaveClass("is-failed");
     expect(screen.getByRole("button", { name: "2번 (답함)" })).not.toHaveClass("is-failed"); // 이미 서버에 있는 답
@@ -424,13 +424,13 @@ describe("저장 실패 대비", () => {
   test("인터넷이 끊기면 안내 배너를 보여주고, 다시 연결되면 배너를 숨기고 바로 저장한다", async () => {
     saveAnswers.mockRejectedValue(networkError()); // 끊겨 있는 동안은 계속 실패
     renderTake();
-    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    await waitForQuestion("다음 중 유리수가 아닌 것은?");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 
     setOnline(false);
     expect(screen.getByRole("alert")).toHaveTextContent("인터넷 연결이 끊겼어요");
 
-    fireEvent.click(screen.getByRole("radio", { name: /LIFO/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /-3/ }));
     await wait(1000); // 첫 시도 + 1초 뒤 재시도 모두 실패 → 다음 재시도는 2초 뒤
     expect(saveAnswers).toHaveBeenCalledTimes(2);
 
@@ -445,10 +445,10 @@ describe("저장 실패 대비", () => {
   test("다른 곳에서 더 최신 답안을 저장했으면(STALE_VERSION) 서버 version 다음 번호로 지금 답안을 다시 저장한다", async () => {
     saveAnswers.mockRejectedValueOnce(new ApiError(409, "STALE_VERSION", "더 최신 답안이 이미 저장되어 있습니다."));
     renderTake();
-    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    await waitForQuestion("다음 중 유리수가 아닌 것은?");
     getAnswers.mockResolvedValue({ version: 7, answers: { 12: "443" }, savedAt: new Date().toISOString() });
 
-    fireEvent.click(screen.getByRole("radio", { name: /LIFO/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /-3/ }));
     await wait(0);
 
     expect(saveAnswers).toHaveBeenLastCalledWith("1", { version: 8, answers: { 11: 1 }, saveFailCount: 0 });
@@ -459,9 +459,9 @@ describe("저장 실패 대비", () => {
   test("재시도를 기다리는 중에 화면을 떠나면 한 번 더 저장해 보고, 그 뒤로는 재시도하지 않는다", async () => {
     saveAnswers.mockRejectedValue(networkError());
     const { unmount } = renderTake();
-    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    await waitForQuestion("다음 중 유리수가 아닌 것은?");
 
-    fireEvent.click(screen.getByRole("radio", { name: /LIFO/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /-3/ }));
     await wait(0);
     unmount(); // 다른 화면으로 이동한 것처럼
     await wait(0);
@@ -482,8 +482,8 @@ describe("최종 제출", () => {
 
   test("최종 제출을 누르면 미답 수와 '제출 후 수정 불가' 안내를 보여주고, 취소하면 닫힌다", async () => {
     renderTake();
-    await waitForQuestion("스택의 특징으로 옳은 것은?");
-    fireEvent.click(screen.getByRole("radio", { name: /LIFO/ }));
+    await waitForQuestion("다음 중 유리수가 아닌 것은?");
+    fireEvent.click(screen.getByRole("radio", { name: /-3/ }));
 
     const dialog = openConfirm();
     expect(dialog).toHaveTextContent("답하지 않은 문항이 2개 있어요.");
@@ -495,9 +495,9 @@ describe("최종 제출", () => {
   });
 
   test("모든 문항에 답했으면 그렇게 알려주고, Esc 키로도 닫힌다", async () => {
-    getAnswers.mockResolvedValue({ version: 3, answers: { 11: 1, 12: "80", 13: 1 }, savedAt: new Date().toISOString() });
+    getAnswers.mockResolvedValue({ version: 3, answers: { 11: 1, 12: "1/3", 13: 1 }, savedAt: new Date().toISOString() });
     renderTake();
-    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    await waitForQuestion("다음 중 유리수가 아닌 것은?");
 
     expect(openConfirm()).toHaveTextContent("모든 문항에 답했어요.");
     fireEvent.keyDown(window, { key: "Escape" });
@@ -506,14 +506,14 @@ describe("최종 제출", () => {
 
   test("제출하기를 누르면 가장 최근 답안을 제출하고 완료 화면으로 이동한다", async () => {
     renderTake();
-    await waitForQuestion("스택의 특징으로 옳은 것은?");
-    fireEvent.change(openShortAnswer(), { target: { value: "80" } }); // 아직 서버에 저장 전
+    await waitForQuestion("다음 중 유리수가 아닌 것은?");
+    fireEvent.change(openShortAnswer(), { target: { value: "1/3" } }); // 아직 서버에 저장 전
 
     openConfirm();
     fireEvent.click(screen.getByRole("button", { name: "제출하기" }));
 
     expect(await screen.findByRole("heading", { name: "제출 완료 화면" })).toBeInTheDocument();
-    expect(submitExam).toHaveBeenCalledWith("1", { version: 1, answers: { 12: "80" } });
+    expect(submitExam).toHaveBeenCalledWith("1", { version: 1, answers: { 12: "1/3" } });
     expect(localStorage.getItem(LOCAL_KEY)).toBeNull(); // 제출했으니 보관본은 지운다
     await wait(3000);
     expect(saveAnswers).not.toHaveBeenCalled(); // 예약돼 있던 자동 저장은 취소됐다
@@ -522,7 +522,7 @@ describe("최종 제출", () => {
   test("제출에 실패하면 창에 이유를 보여주고, 다시 누르면 다시 제출한다", async () => {
     submitExam.mockRejectedValueOnce(networkError());
     renderTake();
-    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    await waitForQuestion("다음 중 유리수가 아닌 것은?");
 
     const dialog = openConfirm();
     fireEvent.click(screen.getByRole("button", { name: "제출하기" }));
@@ -538,7 +538,7 @@ describe("최종 제출", () => {
   test("이미 제출된 시험이면(다른 탭 등) 완료 화면으로 이동한다", async () => {
     submitExam.mockRejectedValueOnce(new ApiError(409, "ALREADY_SUBMITTED", "이미 제출한 시험입니다."));
     renderTake();
-    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    await waitForQuestion("다음 중 유리수가 아닌 것은?");
 
     openConfirm();
     fireEvent.click(screen.getByRole("button", { name: "제출하기" }));
@@ -558,12 +558,12 @@ describe("시간 종료", () => {
     let finishSubmit;
     submitExam.mockImplementation(() => new Promise((resolve) => (finishSubmit = resolve)));
     renderTake();
-    await waitForQuestion("스택의 특징으로 옳은 것은?");
-    fireEvent.click(screen.getByRole("radio", { name: /LIFO/ }));
+    await waitForQuestion("다음 중 유리수가 아닌 것은?");
+    fireEvent.click(screen.getByRole("radio", { name: /-3/ }));
 
     await wait(2500);
     expect(screen.getByRole("dialog", { name: "시험 시간이 끝났어요" })).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: /FIFO/ })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: /0\.5/ })).toBeDisabled();
     expect(screen.getByRole("button", { name: "최종 제출" })).toBeDisabled();
     expect(submitExam).toHaveBeenCalledWith("1", { version: 1, answers: { 11: 1 } });
 
@@ -577,7 +577,7 @@ describe("시간 종료", () => {
       .mockRejectedValueOnce(networkError())
       .mockRejectedValueOnce(new ApiError(409, "EXAM_CLOSED", "제출 가능 시간이 지났습니다."));
     renderTake();
-    await waitForQuestion("스택의 특징으로 옳은 것은?");
+    await waitForQuestion("다음 중 유리수가 아닌 것은?");
 
     await wait(2500);
     expect(screen.getByRole("dialog", { name: "시험 시간이 끝났어요" })).toHaveTextContent("다시 시도하는 중이에요");
