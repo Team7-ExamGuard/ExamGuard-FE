@@ -37,6 +37,9 @@ function toError(path, status, body) {
   return new ApiError(status, body.code, body.message, body.result ?? null);
 }
 
+// 서버에 닿지 못한 요청 (인터넷 끊김 등)
+const networkError = () => new ApiError(0, "NETWORK_ERROR", "네트워크에 연결할 수 없습니다.");
+
 // 성공 응답에서 화면이 쓸 데이터(result)만 꺼낸다. result가 없는 응답은 null
 function unwrap(body) {
   return body?.result ?? null;
@@ -56,6 +59,8 @@ export async function request(method, path, body) {
   const user = getJSON(STORAGE_KEYS.USER);
 
   if (isMockEnabled()) {
+    // 브라우저가 오프라인이면 mock도 네트워크 오류로 (개발자 도구 Network → Offline으로 저장 실패를 확인할 수 있게)
+    if (!navigator.onLine) throw networkError();
     const res = await mockRequest(method, path, body, user?.accessToken);
     updateServerTime(res.headers.date);
     if (res.status >= 400) throw toError(path, res.status, res.body);
@@ -73,7 +78,7 @@ export async function request(method, path, body) {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError(0, "NETWORK_ERROR", "네트워크에 연결할 수 없습니다.");
+    throw networkError();
   }
 
   updateServerTime(res.headers.get("Date"));

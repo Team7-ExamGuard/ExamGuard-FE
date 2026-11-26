@@ -22,6 +22,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   setUnauthorizedHandler(null);
 });
 
@@ -92,5 +93,15 @@ describe("실패 응답", () => {
 
     await errorOf(api.get("/api/admin/exams"));
     expect(onUnauthorized).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("mock 모드", () => {
+  test("브라우저가 오프라인이면 mock도 네트워크 오류 (저장 실패를 화면에서 확인할 수 있게)", async () => {
+    vi.stubEnv("VITE_USE_MOCK", "true");
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+
+    const e = await errorOf(api.get("/api/student/exams/1"));
+    expect(e).toMatchObject({ status: 0, code: "NETWORK_ERROR" });
   });
 });
