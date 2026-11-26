@@ -224,6 +224,98 @@ input:focus {
   font-weight: 700;
 }
 
+/* 상태 배지 색: 작성 중(회색 점선) → 시작 전(주황) → 진행 중(파랑) → 종료(회색) */
+.badge-draft {
+  border: 1px dashed var(--border-strong);
+  background: var(--surface);
+  color: var(--muted);
+}
+.badge-published {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+.badge-open {
+  background: var(--primary-bg);
+  color: var(--primary);
+}
+.badge-closed {
+  background: var(--border);
+  color: var(--text-sub);
+}
+
+/* 표 (관리자) */
+.table-wrap {
+  overflow-x: auto; /* 좁은 화면에서는 표만 가로로 스크롤 */
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.table th {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+.table td {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-sub);
+  white-space: nowrap;
+}
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.table-row-link {
+  cursor: pointer;
+}
+.table-row-link:hover {
+  background: var(--bg);
+}
+
+/* 관리자: 시험 목록 */
+.page-head {
+  margin-bottom: 24px;
+}
+.page-head h1 {
+  margin: 0;
+  color: var(--text);
+  font-size: 28px;
+  font-weight: 700;
+}
+.exam-list-title a {
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+.exam-list-title a:hover {
+  text-decoration: underline;
+}
+.exam-code {
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+.empty {
+  margin: 0;
+  padding: 48px 24px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 16px;
+  color: var(--muted);
+  text-align: center;
+}
+
 /* 시험 대기 */
 .wait {
   display: flex;
