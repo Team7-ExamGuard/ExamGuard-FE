@@ -12,6 +12,12 @@ export function formatDateTime(value) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+// Date | ISO 문자열 → "2026.11.20 14:40:02" (제출 시각처럼 초까지 보여줄 때)
+export function formatFullDateTime(value) {
+  const d = new Date(value);
+  return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${formatTime(d)}`;
+}
+
 // Date | ISO 문자열 → "11.20 14:00" (관리자 표처럼 연도 없이 짧게 보여줄 때)
 export function formatMonthDayTime(value) {
   const d = new Date(value);

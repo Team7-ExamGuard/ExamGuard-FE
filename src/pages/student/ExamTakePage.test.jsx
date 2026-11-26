@@ -36,16 +36,20 @@ const QUESTIONS = [
 const NO_ANSWERS = { version: 0, answers: {}, savedAt: null };
 const LOCAL_KEY = "answers:1";
 
-// 완료 화면 자리 (자동 제출로 왔는지도 보여준다)
+// 완료 화면 자리 (자동 제출로 왔는지, 넘겨받은 답한 문항 수도 보여준다)
 function DonePage() {
   const { state } = useLocation();
   return (
     <>
       <h1>제출 완료 화면</h1>
       {state?.autoSubmitted && <p>자동 제출됨</p>}
+      <p data-testid="answered-count">{String(state?.answeredCount)}</p>
     </>
   );
 }
+
+// 완료 화면에 넘긴 답한 문항 수 (모르면 "undefined")
+const passedAnsweredCount = () => screen.getByTestId("answered-count").textContent;
 
 const renderTake = () =>
   render(
@@ -514,6 +518,7 @@ describe("최종 제출", () => {
 
     expect(await screen.findByRole("heading", { name: "제출 완료 화면" })).toBeInTheDocument();
     expect(submitExam).toHaveBeenCalledWith("1", { version: 1, answers: { 12: "1/3" } });
+    expect(passedAnsweredCount()).toBe("1"); // 제출한 답안 기준 답한 문항 수를 넘긴다
     expect(localStorage.getItem(LOCAL_KEY)).toBeNull(); // 제출했으니 보관본은 지운다
     await wait(3000);
     expect(saveAnswers).not.toHaveBeenCalled(); // 예약돼 있던 자동 저장은 취소됐다
@@ -543,6 +548,7 @@ describe("최종 제출", () => {
     openConfirm();
     fireEvent.click(screen.getByRole("button", { name: "제출하기" }));
     expect(await screen.findByRole("heading", { name: "제출 완료 화면" })).toBeInTheDocument();
+    expect(passedAnsweredCount()).toBe("undefined"); // 서버에 어떤 답안이 제출됐는지 모르니 넘기지 않는다
   });
 });
 
@@ -570,6 +576,7 @@ describe("시간 종료", () => {
     await act(async () => finishSubmit({ submittedAt: new Date().toISOString() }));
     expect(await screen.findByRole("heading", { name: "제출 완료 화면" })).toBeInTheDocument();
     expect(screen.getByText("자동 제출됨")).toBeInTheDocument();
+    expect(passedAnsweredCount()).toBe("1");
   });
 
   test("자동 제출에 실패하면 다시 시도하고, 서버가 이미 마감했으면(EXAM_CLOSED) 완료 화면으로 이동한다", async () => {
@@ -586,5 +593,6 @@ describe("시간 종료", () => {
     await wait(1000);
     expect(submitExam).toHaveBeenCalledTimes(2);
     expect(await screen.findByRole("heading", { name: "제출 완료 화면" })).toBeInTheDocument();
+    expect(passedAnsweredCount()).toBe("undefined"); // 서버가 마지막 저장 답안으로 마감했다
   });
 });

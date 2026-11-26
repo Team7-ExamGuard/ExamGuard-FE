@@ -1228,22 +1228,62 @@ textarea:focus {
   margin-top: 8px;
 }
 
-/* 제출 완료 */
+/* 제출 완료 (피그마: 헤더 아래 영역 가운데, 카드 520) */
+.done-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100vh - 64px); /* 헤더 64 */
+  padding: 32px 16px;
+  box-sizing: border-box;
+}
 .done {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 24px;
   width: 100%;
   max-width: 520px;
 }
+.done-title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.done-title h1 {
+  margin: 0;
+  color: var(--text);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.done-title p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.2;
+}
+.done .notice {
+  align-self: stretch;
+}
 .done-info {
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 12px;
+  align-self: stretch;
   margin: 0;
-  padding: 16px 20px;
-  border-radius: var(--radius);
+  padding: 18px 20px;
+  border-radius: 12px;
   background: var(--bg);
   font-size: 15px;
+  line-height: 1.2;
+}
+.done-info div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
 }
 .done-info dt {
   color: var(--muted);
@@ -1254,9 +1294,16 @@ textarea:focus {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+.done-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.2;
+}
 
 /* 버튼 */
 .btn {
+  box-sizing: border-box; /* 링크(<a>)로 만든 btn-block도 패딩까지 너비 100% 안에 */
   display: inline-flex;
   align-items: center;
   justify-content: center;

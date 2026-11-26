@@ -2,13 +2,15 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { getExam } from "../../api/studentExam";
 import ErrorMessage from "../../components/ErrorMessage";
-import { formatDateTime } from "../../utils/format";
+import successIcon from "../../assets/icons/success.svg";
+import { formatFullDateTime } from "../../utils/format";
 
-// 제출 완료: 시험 제목, 제출 시각, 다른 시험으로 돌아가는 버튼
+// 제출 완료: 시험 제목, 제출 시각, 답한 문항 수, 다른 시험으로 돌아가는 버튼
 export default function ExamDonePage() {
   const { examId } = useParams();
   const navigate = useNavigate();
-  // 응시 화면에서 시간이 끝나 자동 제출하고 왔으면 { autoSubmitted: true }
+  // 응시 화면에서 제출하고 왔으면 { answeredCount, autoSubmitted(시간이 끝나 자동 제출) }
+  // 다른 경로로 왔거나 서버가 마감 처리해 제출한 답안을 모르면 answeredCount가 없다
   const { state } = useLocation();
   const [exam, setExam] = useState(null);
   const [error, setError] = useState("");
@@ -36,18 +38,14 @@ export default function ExamDonePage() {
     };
   }, [examId, navigate]);
 
-  const backToJoin = (
-    <Link to="/exam/join" className="btn btn-primary btn-block">
-      다른 시험 코드 입력하기
-    </Link>
-  );
-
   if (error) {
     return (
       <main className="wait">
         <div className="card wait-error">
           <ErrorMessage>{error}</ErrorMessage>
-          {backToJoin}
+          <Link to="/exam/join" className="btn btn-primary btn-block">
+            다른 시험 코드 입력
+          </Link>
         </div>
       </main>
     );
@@ -62,23 +60,39 @@ export default function ExamDonePage() {
   }
 
   const submittedAt = exam.attempt?.submittedAt;
+  const answeredCount = state?.answeredCount;
 
   return (
-    <main className="wait">
+    <main className="done-page">
       <div className="card done">
-        <div className="card-title">
-          <h1>제출 완료</h1>
-          <p>{exam.title} 답안이 제출됐어요.</p>
+        <img src={successIcon} width="72" height="72" alt="" />
+        <div className="done-title">
+          <h1>제출이 완료됐어요</h1>
+          <p>{exam.title}</p>
         </div>
 
         {state?.autoSubmitted && <p className="notice">시험 시간이 끝나 자동으로 제출됐어요.</p>}
 
         <dl className="done-info">
-          <dt>제출 시각</dt>
-          <dd>{submittedAt ? formatDateTime(submittedAt) : "-"}</dd>
+          <div>
+            <dt>제출 시각</dt>
+            <dd>{submittedAt ? formatFullDateTime(submittedAt) : "—"}</dd>
+          </div>
+          {typeof answeredCount === "number" && (
+            <div>
+              <dt>답한 문항</dt>
+              <dd>
+                {answeredCount} / {exam.questionCount}
+              </dd>
+            </div>
+          )}
         </dl>
 
-        {backToJoin}
+        <p className="done-note">제출한 답안은 수정할 수 없어요.</p>
+
+        <Link to="/exam/join" className="btn btn-ghost btn-block">
+          다른 시험 코드 입력
+        </Link>
       </div>
     </main>
   );

@@ -17,6 +17,7 @@ const TYPE_LABEL = {
 
 // 답을 했는지 (mock의 answeredCount와 같은 기준: 빈 문자열은 미답)
 const isAnswered = (value) => value !== undefined && value !== null && value !== "";
+const countAnswered = (questions, answers) => questions.filter((q) => isAnswered(answers[q.id])).length;
 
 // 남은 시간 (서버 시각 기준). 이 부분만 0.25초마다 다시 그려지도록 따로 뺐다
 // 0초가 되면 onTimeUp으로 알린다
@@ -139,8 +140,8 @@ export default function ExamTakePage() {
 
     const trySubmit = () => {
       submit().then(
-        () => {
-          if (!stopped) goDone({ autoSubmitted: true });
+        ({ answers: sent }) => {
+          if (!stopped) goDone({ autoSubmitted: true, answeredCount: countAnswered(questions, sent) });
         },
         (err) => {
           if (stopped) return;
@@ -157,7 +158,7 @@ export default function ExamTakePage() {
       stopped = true;
       clearTimeout(timer);
     };
-  }, [timeUp, submit, goDone]);
+  }, [timeUp, submit, goDone, questions]);
 
   if (error) {
     return (
@@ -189,7 +190,7 @@ export default function ExamTakePage() {
   }
 
   const question = questions[current];
-  const answeredCount = questions.filter((q) => isAnswered(answers[q.id])).length;
+  const answeredCount = countAnswered(questions, answers);
   const isFirst = current === 0;
   const isLast = current === questions.length - 1;
 
@@ -204,8 +205,8 @@ export default function ExamTakePage() {
     setSubmitting(true);
     setSubmitError("");
     try {
-      await submit();
-      goDone();
+      const { answers: sent } = await submit();
+      goDone({ answeredCount: countAnswered(questions, sent) });
     } catch (err) {
       if (isFinished(err)) return goDone();
       setSubmitting(false);

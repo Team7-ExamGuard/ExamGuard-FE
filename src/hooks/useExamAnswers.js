@@ -159,7 +159,8 @@ export default function useExamAnswers(examId) {
   );
 
   // 최종 제출: 자동 저장을 멈추고 지금 답안(가장 최근 version)을 제출한다
-  // 성공하면 이 브라우저의 보관본을 지우고, 실패하면 에러를 그대로 던진다 (처리는 화면에서)
+  // 성공하면 이 브라우저의 보관본을 지우고 { ...서버 응답, answers: 제출한 답안 }을 돌려준다
+  // 실패하면 에러를 그대로 던진다 (처리는 화면에서)
   const submit = useCallback(async () => {
     stoppedRef.current = true;
     clearTimeout(timerRef.current);
@@ -168,7 +169,7 @@ export default function useExamAnswers(examId) {
       const { version, answers: latest } = latestRef.current;
       const res = await submitExam(examId, { version, answers: latest });
       remove(STORAGE_KEYS.answers(examId)); // 제출했으니 더 보관할 필요 없다
-      return res;
+      return { ...res, answers: latest };
     } catch (err) {
       stoppedRef.current = false; // 제출하지 못했으니 다시 자동 저장할 수 있게
       throw err;
