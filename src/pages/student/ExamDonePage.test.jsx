@@ -13,7 +13,7 @@ const SUBMITTED_AT = new Date(2026, 10, 26, 14, 5).toISOString(); // 2026-11-26 
 
 const EXAM = {
   id: 1,
-  title: "자료구조 중간고사",
+  title: "중2 수학 1단원 평가",
   status: "OPEN",
   attempt: { status: "SUBMITTED", submittedAt: SUBMITTED_AT },
 };
@@ -40,7 +40,7 @@ describe("제출 완료", () => {
     renderDone();
 
     expect(await screen.findByRole("heading", { name: "제출 완료" })).toBeInTheDocument();
-    expect(screen.getByText("자료구조 중간고사 답안이 제출됐어요.")).toBeInTheDocument();
+    expect(screen.getByText("중2 수학 1단원 평가 답안이 제출됐어요.")).toBeInTheDocument();
     expect(screen.getByText("2026-11-26 14:05")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "다른 시험 코드 입력하기" })).toHaveAttribute("href", "/exam/join");
     expect(screen.queryByText("시험 시간이 끝나 자동으로 제출됐어요.")).not.toBeInTheDocument();

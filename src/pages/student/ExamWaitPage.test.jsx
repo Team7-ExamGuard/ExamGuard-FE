@@ -14,7 +14,7 @@ const iso = (ms) => new Date(ms).toISOString();
 // 시작 시각을 지금 기준으로 정한 시험 정보
 const examStartingIn = (ms, overrides = {}) => ({
   id: 2,
-  title: "운영체제 퀴즈",
+  title: "중3 영어 월말 테스트",
   status: "PUBLISHED",
   startAt: iso(Date.now() + ms),
   endAt: iso(Date.now() + ms + 30 * MIN),
@@ -45,7 +45,7 @@ describe("시험 대기", () => {
     getExam.mockResolvedValue(examStartingIn(3 * MIN));
     renderWait();
 
-    expect(await screen.findByRole("heading", { name: "운영체제 퀴즈" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "중3 영어 월말 테스트" })).toBeInTheDocument();
     expect(screen.getByText("PUBLISHED")).toBeInTheDocument();
     expect(screen.getByText("3문항 · 제한 시간 30분")).toBeInTheDocument();
     expect(screen.getByRole("timer")).toHaveTextContent(/^0[23]:\d\d$/);

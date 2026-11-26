@@ -61,7 +61,7 @@ describe("학생 응시 흐름", () => {
     // 코드 재입력하면 응시 중으로 복귀
     expect((await join()).data.attemptStatus).toBe("IN_PROGRESS");
 
-    const submitted = await call("POST", `${base}/submit`, { version: 2, answers: { 11: 1, 12: "80" } }, STUDENT);
+    const submitted = await call("POST", `${base}/submit`, { version: 2, answers: { 11: 1, 12: "1/3" } }, STUDENT);
     expect(submitted.status).toBe(200);
     expect((await join()).data.code).toBe("ALREADY_SUBMITTED");
   });

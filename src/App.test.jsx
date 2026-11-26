@@ -17,7 +17,7 @@ test("비로그인 상태면 로그인 화면을 보여준다", () => {
 });
 
 test("학생이 관리자 경로에 들어가면 학생 홈으로 보낸다", () => {
-  setUser({ loginId: "student1", name: "김학생", role: "STUDENT", accessToken: "mock-token-student1" });
+  setUser({ loginId: "student1", name: "김서준", role: "STUDENT", accessToken: "mock-token-student1" });
   window.history.pushState({}, "", "/admin/exams");
   render(<App />);
   expect(screen.getByRole("heading", { name: "시험 코드 입력" })).toBeInTheDocument();
