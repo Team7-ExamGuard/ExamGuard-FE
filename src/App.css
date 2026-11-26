@@ -226,6 +226,7 @@ input:focus {
   color: var(--primary);
   font-size: 13px;
   font-weight: 700;
+  line-height: 16px; /* 피그마 Badge 높이 24 */
 }
 
 /* 상태 배지 색 (피그마 Badge): 작성 중(회색) → 시작 전(틸) → 진행 중(초록) → 종료(진한 회색) */
@@ -367,6 +368,198 @@ input:focus {
   border-radius: 16px;
   color: var(--muted);
   text-align: center;
+}
+
+/* 관리자: 시험 현황 (피그마 1120 기준, 영역 사이 간격 20) */
+.status-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-top: 40px;
+}
+.status-page .page-head {
+  margin-bottom: 0;
+}
+.status-head .page-title {
+  gap: 6px;
+}
+.status-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.status-head h1 {
+  font-size: 28px;
+}
+.status-head p {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.status-overview {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.status-code {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 20px 28px;
+  border-radius: 16px;
+  background: var(--accent);
+  color: #fff;
+}
+.status-code-label {
+  margin: 0;
+  line-height: 1.2;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 14px;
+  font-weight: 500;
+}
+.status-code-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.status-code-value {
+  font-size: 44px;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: 6px;
+  margin-right: -6px; /* 마지막 글자 뒤 자간은 빼서 피그마 너비에 맞춤 */
+}
+.status-code-copy {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.status-code-copy:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+.stat-cards {
+  display: flex;
+  flex: 1;
+  gap: 16px;
+  min-width: 0;
+}
+.stat-card {
+  box-sizing: border-box; /* 좁은 화면에서 2개씩 놓을 때 안쪽 여백까지 50%에 포함 */
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.stat-card p {
+  margin: 0;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.stat-card-label {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+.stat-card-value {
+  color: var(--text);
+  font-size: 32px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.stat-card-danger {
+  color: var(--danger);
+}
+.status-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.status-filter {
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-sub);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.status-filter[aria-pressed="true"] {
+  border-color: var(--primary-dark);
+  background: var(--primary-dark);
+  color: #fff;
+}
+.student-table {
+  min-width: 1120px;
+}
+.student-table .col-name {
+  width: 160px;
+}
+.student-table .col-time {
+  width: 170px;
+}
+.student-table .col-count {
+  width: 150px;
+}
+.student-table td {
+  font-variant-numeric: tabular-nums;
+}
+.student-table .student-name {
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+.student-table .student-fail {
+  color: var(--danger);
+  font-weight: 700;
+}
+.badge-student-waiting {
+  background: var(--surface-sunken);
+  color: #55524f;
+}
+.badge-student-in_progress {
+  background: var(--primary-bg);
+  color: var(--primary);
+}
+.badge-student-submitted {
+  background: var(--success-bg);
+  color: var(--success);
+}
+/* 좁은 화면: 시험 코드 아래로 요약 카드를 2개씩 */
+@media (max-width: 900px) {
+  .status-head {
+    flex-wrap: wrap; /* 제목이 길면 조기 종료 버튼은 아래 줄로 */
+  }
+  .status-title-row {
+    flex-wrap: wrap;
+  }
+  .status-overview {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .stat-cards {
+    flex-wrap: wrap;
+  }
+  .stat-card {
+    flex-basis: calc(50% - 8px);
+  }
 }
 
 /* 시험 대기 */
@@ -814,6 +1007,13 @@ input:focus {
   background: var(--surface);
   border-color: var(--border-strong);
   color: var(--text-sub);
+}
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+}
+.btn-danger:hover:not(:disabled) {
+  background: #a82828;
 }
 
 /* 안내 상자 */
