@@ -1301,18 +1301,19 @@ textarea:focus {
   line-height: 1.2;
 }
 
-/* 버튼 */
+/* 버튼 (피그마 Button: 채운 버튼 43, 테두리 버튼 45 = 위아래 패딩 12 + 글자 19 + 테두리) */
 .btn {
   box-sizing: border-box; /* 링크(<a>)로 만든 btn-block도 패딩까지 너비 100% 안에 */
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 12px 24px;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: var(--radius);
   font: inherit;
   font-size: 16px;
   font-weight: 700;
+  line-height: 19px;
   text-decoration: none;
   cursor: pointer;
 }
@@ -1331,8 +1332,8 @@ textarea:focus {
   background: var(--primary-dark);
 }
 .btn-ghost {
+  border: 1px solid var(--border-strong);
   background: var(--surface);
-  border-color: var(--border-strong);
   color: var(--text-sub);
 }
 .btn-danger {
