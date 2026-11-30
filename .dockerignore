@@ -1,0 +1,15 @@
+# 이미지 빌드에 필요 없는 파일 (빌드 속도·이미지 크기)
+node_modules
+dist
+build
+coverage
+.git
+.github
+.claude
+.DS_Store
+npm-debug.log*
+
+# .env에 VITE_USE_MOCK=true가 있으면 mock 모드로 빌드될 수 있어 제외 (Dockerfile에서 지정)
+.env
+.env.*
+!.env.example

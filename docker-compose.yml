@@ -1,0 +1,34 @@
+# ExamGuard-FE 컨테이너 실행
+#
+#   1. 백엔드 먼저 실행 (ExamGuard-BE 폴더에서)
+#        docker compose --profile app up -d --build
+#   2. 프론트 실행 (이 폴더에서)
+#        docker compose up -d --build
+#   3. http://localhost:3000 접속
+#
+#   중지   docker compose down
+#
+# 백엔드 compose가 만든 examguard_default 네트워크에 붙어서 app:8080으로 /api를 넘긴다.
+# 포트를 바꾸려면 이 폴더의 .env에 FE_PORT=3001처럼 지정한다.
+
+name: examguard-fe
+
+services:
+  web:
+    build: .
+    image: examguard-frontend
+    environment:
+      API_UPSTREAM: http://app:8080
+    ports:
+      - "${FE_PORT:-3000}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped
+
+networks:
+  default:
+    name: examguard_default
+    external: true

@@ -36,6 +36,25 @@ npm run build  # dist/ 에 결과물
 
 `VITE_API_BASE_URL`은 비워 두세요. 다른 주소를 넣으면 브라우저가 백엔드로 직접 요청해서 CORS에 막히고, 서버 시각 보정에 쓰는 `Date` 헤더도 읽을 수 없습니다.
 
+## Docker로 실행
+
+이미지는 Vite 빌드 결과를 Nginx(non-root, 8080 포트)로 서빙하고, `/api` 요청은 백엔드로 넘깁니다. 빌드할 때 `VITE_USE_MOCK=false`로 고정되므로 항상 실제 백엔드를 씁니다.
+
+1. 백엔드 실행 (ExamGuard-BE에서 `docker compose --profile app up -d --build`)
+2. 이 폴더에서 `docker compose up -d --build`
+3. http://localhost:3000 접속 (`npm run dev`와 같은 포트라 둘 중 하나만 실행, 바꾸려면 `.env`에 `FE_PORT=3001`)
+
+프론트 컨테이너는 백엔드 compose가 만든 `examguard_default` 네트워크에 붙어 `app:8080`으로 요청을 넘깁니다. 그래서 백엔드를 먼저 띄워야 합니다.
+
+| 컨테이너 환경 변수 | 설명 |
+| --- | --- |
+| `API_UPSTREAM` | `/api` 요청을 넘길 백엔드 주소 (기본값 `http://app:8080`). 쿠버네티스에서는 Service의 전체 주소(`http://<서비스>.<네임스페이스>.svc.cluster.local:8080`)를 넣습니다 |
+
+- 백엔드 주소는 요청할 때 찾기 때문에 백엔드가 꺼져 있어도 프론트는 정상 시작하고, 그동안 `/api`는 502를 돌려줍니다.
+- 대기 화면 카운트다운 보정을 위해 백엔드 응답의 `Date` 헤더를 그대로 전달합니다 (`proxy_pass_header Date`).
+- `/exam/1/take` 같은 경로로 새로고침해도 `index.html`을 돌려줘 화면이 그대로 뜹니다.
+- `/healthz`는 쿠버네티스 probe용입니다 (200 `ok`).
+
 ## mock 서버
 
 API 명세는 백엔드 Swagger(로컬: `http://localhost:8080/swagger-ui/index.html`)에서 확인합니다. 데이터는 localStorage(`mock-db`)에 저장돼 새로고침해도 유지됩니다.
