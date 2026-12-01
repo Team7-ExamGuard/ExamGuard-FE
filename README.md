@@ -55,6 +55,14 @@ npm run build  # dist/ 에 결과물
 - `/exam/1/take` 같은 경로로 새로고침해도 `index.html`을 돌려줘 화면이 그대로 뜹니다.
 - `/healthz`는 쿠버네티스 probe용입니다 (200 `ok`).
 
+### 배포 이미지 (GHCR)
+
+`main`에 push되면 CI가 테스트를 통과한 뒤 이미지를 빌드해 GitHub Container Registry에 올립니다. PR에서는 빌드만 해서 Dockerfile이 깨지지 않았는지 확인합니다.
+
+- 주소: `ghcr.io/team7-examguard/examguard-frontend:<커밋 SHA 전체>`
+- 플랫폼: `linux/amd64` (클러스터 노드 기준)
+- 쿠버네티스 매니페스트에는 이 SHA 태그를 그대로 씁니다
+
 ## mock 서버
 
 API 명세는 백엔드 Swagger(로컬: `http://localhost:8080/swagger-ui/index.html`)에서 확인합니다. 데이터는 localStorage(`mock-db`)에 저장돼 새로고침해도 유지됩니다.
