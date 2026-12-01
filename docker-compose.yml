@@ -22,7 +22,8 @@ services:
     ports:
       - "${FE_PORT:-3000}:8080"
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:8080/healthz"]
+      # localhost는 IPv6(::1)로 먼저 풀리는데 Nginx는 IPv4 8080만 듣는다 → 127.0.0.1로 직접 확인
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
       interval: 10s
       timeout: 3s
       retries: 3
