@@ -84,7 +84,7 @@ describe("시험 응시", () => {
     expect(await waitForQuestion("다음 중 유리수가 아닌 것은?")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "중2 수학 1단원 평가" })).toBeInTheDocument();
     expect(screen.getByRole("timer")).toHaveTextContent(/^(49|50):\d\d$/);
-    expect(screen.getByText("1번 · 객관식")).toBeInTheDocument();
+    expect(screen.getByText("문항 1 / 3")).toBeInTheDocument();
     expect(screen.getAllByRole("radio")).toHaveLength(4);
     expect(screen.getByRole("button", { name: "1번 (미답)" })).toHaveAttribute("aria-current", "step");
     expect(screen.getByRole("button", { name: "3번 (미답)" })).toBeInTheDocument();
@@ -99,7 +99,7 @@ describe("시험 응시", () => {
 
     expect(screen.getByRole("radio", { name: /-3/ })).toBeChecked();
     expect(screen.getByRole("button", { name: "1번 (답함)" })).toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: "문항 목록" })).toHaveTextContent("1 / 3 답함");
+    expect(screen.getByRole("navigation", { name: "문항 목록" })).toHaveTextContent("답함 1 · 미답 2 · 저장 실패 0");
   });
 
   test("단답형은 입력하면 답함, 지우면 다시 미답이 된다", async () => {
@@ -122,14 +122,14 @@ describe("시험 응시", () => {
     expect(screen.getByRole("button", { name: "이전" })).toBeDisabled();
 
     fireEvent.click(screen.getByRole("button", { name: "다음" }));
-    expect(screen.getByText("2번 · 단답형")).toBeInTheDocument();
+    expect(screen.getByText("문항 2 / 3")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "다음" }));
     expect(await waitForQuestion("(-2)³의 값은?")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "다음" })).toBeDisabled();
 
     fireEvent.click(screen.getByRole("button", { name: "이전" }));
-    expect(screen.getByText("2번 · 단답형")).toBeInTheDocument();
+    expect(screen.getByText("문항 2 / 3")).toBeInTheDocument();
   });
 
   test("다른 문항에 갔다 와도 고른 답이 유지된다", async () => {
@@ -195,11 +195,11 @@ describe("답안 자동 저장", () => {
     await waitForQuestion("다음 중 유리수가 아닌 것은?");
 
     fireEvent.click(screen.getByRole("radio", { name: /-3/ }));
-    expect(saveStatus()).toHaveTextContent("저장 중...");
+    expect(saveStatus()).toHaveTextContent("저장 중…");
     expect(saveAnswers).toHaveBeenCalledWith("1", { version: 1, answers: { 11: 1 }, saveFailCount: 0 });
 
     await wait(0);
-    expect(saveStatus()).toHaveTextContent(/^저장 완료 \(\d\d:\d\d:\d\d\)$/);
+    expect(saveStatus()).toHaveTextContent(/^저장 완료 \d\d:\d\d:\d\d$/);
   });
 
   test("객관식을 저장하는 중에 다시 고르면, 끝난 뒤 마지막 답을 이어서 저장한다", async () => {
@@ -228,7 +228,7 @@ describe("답안 자동 저장", () => {
 
     await wait(100);
     expect(saveAnswers).toHaveBeenCalledWith("1", { version: 1, answers: { 12: "1/3" }, saveFailCount: 0 });
-    expect(saveStatus()).toHaveTextContent(/^저장 완료 \(\d\d:\d\d:\d\d\)$/);
+    expect(saveStatus()).toHaveTextContent(/^저장 완료 \d\d:\d\d:\d\d$/);
   });
 
   test("단답형은 입력칸을 벗어나면 기다리지 않고 바로 저장한다", async () => {
@@ -285,8 +285,8 @@ describe("답안 자동 저장", () => {
     await waitForQuestion("다음 중 유리수가 아닌 것은?");
 
     expect(screen.getByRole("radio", { name: /-3/ })).toBeChecked();
-    expect(screen.getByRole("navigation", { name: "문항 목록" })).toHaveTextContent("2 / 3 답함");
-    expect(saveStatus()).toHaveTextContent(/^저장 완료 \(\d\d:\d\d:\d\d\)$/);
+    expect(screen.getByRole("navigation", { name: "문항 목록" })).toHaveTextContent("답함 2 · 미답 1 · 저장 실패 0");
+    expect(saveStatus()).toHaveTextContent(/^저장 완료 \d\d:\d\d:\d\d$/);
     expect(saveAnswers).not.toHaveBeenCalled();
   });
 
@@ -307,7 +307,7 @@ describe("답안 자동 저장", () => {
     await waitForQuestion("다음 중 유리수가 아닌 것은?");
 
     expect(screen.getByRole("radio", { name: /2\/3/ })).not.toBeChecked();
-    expect(screen.getByRole("navigation", { name: "문항 목록" })).toHaveTextContent("0 / 3 답함");
+    expect(screen.getByRole("navigation", { name: "문항 목록" })).toHaveTextContent("답함 0 · 미답 3 · 저장 실패 0");
     await wait(0);
     expect(saveAnswers).not.toHaveBeenCalled();
   });
@@ -337,14 +337,14 @@ describe("저장 실패 대비", () => {
     });
   };
 
-  test("네트워크 오류로 저장에 실패하면 '저장 실패, 재시도 중'을 보여주고 1초 뒤 다시 저장한다", async () => {
+  test("네트워크 오류로 저장에 실패하면 '저장 실패 · 재시도 중'을 보여주고 1초 뒤 다시 저장한다", async () => {
     saveAnswers.mockRejectedValueOnce(networkError());
     renderTake();
     await waitForQuestion("다음 중 유리수가 아닌 것은?");
 
     fireEvent.click(screen.getByRole("radio", { name: /-3/ }));
     await wait(0);
-    expect(saveStatus()).toHaveTextContent("저장 실패, 재시도 중");
+    expect(saveStatus()).toHaveTextContent("저장 실패 · 재시도 중");
 
     await wait(900);
     expect(saveAnswers).toHaveBeenCalledTimes(1);
@@ -420,9 +420,13 @@ describe("저장 실패 대비", () => {
     expect(screen.getByRole("button", { name: "1번 (저장 실패)" })).toHaveClass("is-failed");
     expect(screen.getByRole("button", { name: "2번 (답함)" })).not.toHaveClass("is-failed"); // 이미 서버에 있는 답
     expect(screen.getByRole("button", { name: "3번 (미답)" })).toBeInTheDocument();
+    // 요약도 버튼 색과 같은 기준으로 센다 (저장 실패한 문항은 답함에 넣지 않는다)
+    const nav = screen.getByRole("navigation", { name: "문항 목록" });
+    expect(nav).toHaveTextContent("답함 1 · 미답 1 · 저장 실패 1");
 
     await wait(1000);
     expect(screen.getByRole("button", { name: "1번 (답함)" })).not.toHaveClass("is-failed");
+    expect(nav).toHaveTextContent("답함 2 · 미답 1 · 저장 실패 0");
   });
 
   test("인터넷이 끊기면 안내 배너를 보여주고, 다시 연결되면 배너를 숨기고 바로 저장한다", async () => {
@@ -432,7 +436,7 @@ describe("저장 실패 대비", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 
     setOnline(false);
-    expect(screen.getByRole("alert")).toHaveTextContent("인터넷 연결이 끊겼어요");
+    expect(screen.getByRole("alert")).toHaveTextContent("네트워크 연결이 끊겼어요");
 
     fireEvent.click(screen.getByRole("radio", { name: /-3/ }));
     await wait(1000); // 첫 시도 + 1초 뒤 재시도 모두 실패 → 다음 재시도는 2초 뒤
@@ -484,16 +488,16 @@ describe("최종 제출", () => {
     return screen.getByRole("dialog", { name: "답안을 제출할까요?" });
   };
 
-  test("최종 제출을 누르면 미답 수와 '제출 후 수정 불가' 안내를 보여주고, 취소하면 닫힌다", async () => {
+  test("최종 제출을 누르면 미답 수와 '제출 후 수정 불가' 안내를 보여주고, 계속 풀기를 누르면 닫힌다", async () => {
     renderTake();
     await waitForQuestion("다음 중 유리수가 아닌 것은?");
     fireEvent.click(screen.getByRole("radio", { name: /-3/ }));
 
     const dialog = openConfirm();
-    expect(dialog).toHaveTextContent("답하지 않은 문항이 2개 있어요.");
-    expect(dialog).toHaveTextContent("제출한 뒤에는 답안을 고칠 수 없어요.");
+    expect(dialog).toHaveTextContent("아직 답하지 않은 문항이 2개 있어요. (2번, 3번)");
+    expect(dialog).toHaveTextContent("제출 후에는 답안을 수정할 수 없어요.");
 
-    fireEvent.click(screen.getByRole("button", { name: "취소" }));
+    fireEvent.click(screen.getByRole("button", { name: "계속 풀기" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(submitExam).not.toHaveBeenCalled();
   });
