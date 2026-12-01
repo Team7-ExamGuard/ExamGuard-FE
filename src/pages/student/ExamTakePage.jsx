@@ -2,7 +2,12 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { serverNow } from "../../api/client";
 import { getAnswers, getExam, getQuestions } from "../../api/studentExam";
+import dotFailed from "../../assets/icons/dot-failed.svg";
+import dotSaved from "../../assets/icons/dot-saved.svg";
+import dotSaving from "../../assets/icons/dot-saving.svg";
+import wifiOffIcon from "../../assets/icons/wifi-off.svg";
 import ErrorMessage from "../../components/ErrorMessage";
+import Logo from "../../components/Logo";
 import Modal from "../../components/Modal";
 import useExamAnswers, { retryDelay } from "../../hooks/useExamAnswers";
 import useOnline from "../../hooks/useOnline";
@@ -44,20 +49,44 @@ function RemainingTime({ endAt, onTimeUp }) {
   );
 }
 
-// 저장 상태 (useExamAnswers의 saveState)
+// 저장 상태 (useExamAnswers의 saveState). 피그마 Save Status: 완료(초록)·중(노랑)·실패(빨강) 알약
+// 아직 아무것도 저장하지 않았으면(idle) 알약 없이 안내 글자만
+const SAVE_TONE = { pending: "saving", saving: "saving", saved: "saved", retrying: "failed", failed: "failed" };
+const SAVE_DOT = { saving: dotSaving, saved: dotSaved, failed: dotFailed };
+
 function SaveStatus({ status, savedAt }) {
   const text = {
     idle: "답을 고르면 자동으로 저장돼요",
     pending: "저장 대기 중",
-    saving: "저장 중...",
-    saved: savedAt ? `저장 완료 (${formatTime(savedAt)})` : "저장 완료",
-    retrying: "저장 실패, 재시도 중",
+    saving: "저장 중…",
+    saved: savedAt ? `저장 완료 ${formatTime(savedAt)}` : "저장 완료",
+    retrying: "저장 실패 · 재시도 중",
     failed: "저장 실패",
   }[status];
+  const tone = SAVE_TONE[status];
   return (
-    <p className={`take-save is-${status}`} role="status">
+    <p className={tone ? `take-save is-${tone}` : "take-save"} role="status">
+      {tone && <img src={SAVE_DOT[tone]} width="8" height="8" alt="" />}
       {text}
     </p>
+  );
+}
+
+// 응시 화면 상단 바 (피그마 "Exam Top Bar": 공통 헤더 대신 로고 | 시험 제목, 오른쪽에 저장 상태·남은 시간)
+function TakeTopBar({ title, children }) {
+  return (
+    <header className="take-bar">
+      <div className="take-bar-main">
+        <Logo />
+        {title && (
+          <>
+            <span className="take-bar-divider" aria-hidden="true" />
+            <h1 className="take-title">{title}</h1>
+          </>
+        )}
+      </div>
+      {children && <div className="take-bar-side">{children}</div>}
+    </header>
   );
 }
 
@@ -160,37 +189,53 @@ export default function ExamTakePage() {
     };
   }, [timeUp, submit, goDone, questions]);
 
+  // 공통 헤더를 숨긴 화면이라 불러오는 중·오류일 때도 상단 바(로고)는 보여준다
   if (error) {
     return (
-      <main className="wait">
-        <div className="card wait-error">
-          <ErrorMessage>{error}</ErrorMessage>
-          <Link to="/exam/join" className="btn btn-primary btn-block">
-            다른 시험 코드 입력하기
-          </Link>
-        </div>
-      </main>
+      <>
+        <TakeTopBar title={exam?.title} />
+        <main className="wait">
+          <div className="card wait-error">
+            <ErrorMessage>{error}</ErrorMessage>
+            <Link to="/exam/join" className="btn btn-primary btn-block">
+              다른 시험 코드 입력하기
+            </Link>
+          </div>
+        </main>
+      </>
     );
   }
 
   if (!exam || !questions) {
     return (
-      <main className="wait">
-        <p className="hint">문항을 불러오는 중...</p>
-      </main>
+      <>
+        <TakeTopBar />
+        <main className="wait">
+          <p className="hint">문항을 불러오는 중...</p>
+        </main>
+      </>
     );
   }
 
   if (questions.length === 0) {
     return (
-      <main className="wait">
-        <p className="hint">이 시험에는 문항이 없습니다.</p>
-      </main>
+      <>
+        <TakeTopBar title={exam.title} />
+        <main className="wait">
+          <p className="hint">이 시험에는 문항이 없습니다.</p>
+        </main>
+      </>
     );
   }
 
   const question = questions[current];
-  const answeredCount = countAnswered(questions, answers);
+  // 네비게이터 요약 (버튼 색과 같은 기준으로 나눈다: 저장 실패 > 답함 > 미답)
+  const navCount = { 답함: 0, 미답: 0, "저장 실패": 0 };
+  questions.forEach((q) => {
+    navCount[navState(isSaveFailed(q.id), isAnswered(answers[q.id]))] += 1;
+  });
+  // 제출 확인 창에 보여줄 아직 답하지 않은 문항 번호
+  const unansweredNumbers = questions.flatMap((q, i) => (isAnswered(answers[q.id]) ? [] : [i + 1]));
   const isFirst = current === 0;
   const isLast = current === questions.length - 1;
 
@@ -221,26 +266,27 @@ export default function ExamTakePage() {
   const answerCurrent = (value, options) => setAnswer(question.id, value, options);
 
   return (
-    <main className="take">
-      <div className="take-bar">
-        <h1 className="take-title">{exam.title}</h1>
-        <div className="take-bar-side">
-          <SaveStatus status={saveState.status} savedAt={saveState.savedAt} />
-          <RemainingTime endAt={exam.endAt} onTimeUp={handleTimeUp} />
-        </div>
-      </div>
+    <>
+      <TakeTopBar title={exam.title}>
+        <SaveStatus status={saveState.status} savedAt={saveState.savedAt} />
+        <RemainingTime endAt={exam.endAt} onTimeUp={handleTimeUp} />
+      </TakeTopBar>
 
       {!online && (
         <p className="take-offline" role="alert">
-          인터넷 연결이 끊겼어요. 답안은 이 브라우저에 보관하고 있고, 다시 연결되면 자동으로 저장돼요.
+          <img src={wifiOffIcon} width="18" height="18" alt="" />
+          <span>네트워크 연결이 끊겼어요. 답안은 이 기기에 임시 보관되고, 연결되면 자동으로 다시 저장돼요.</span>
         </p>
       )}
 
-      <div className="take-body">
-        <nav className="take-nav" aria-label="문항 목록">
-          <p className="take-progress">
-            <strong>{answeredCount}</strong> / {questions.length} 답함
-          </p>
+      <main className="take">
+        <nav className="card take-nav" aria-label="문항 목록">
+          <div className="take-nav-head">
+            <h2>문항</h2>
+            <p>
+              답함 {navCount["답함"]} · 미답 {navCount["미답"]} · 저장 실패 {navCount["저장 실패"]}
+            </p>
+          </div>
           <ol className="take-nav-list">
             {questions.map((q, i) => {
               const answered = isAnswered(answers[q.id]);
@@ -261,16 +307,23 @@ export default function ExamTakePage() {
             })}
           </ol>
           <ul className="take-legend">
-            <li className="is-answered">답함</li>
             <li>미답</li>
+            <li className="is-answered">답함</li>
             <li className="is-failed">저장 실패</li>
           </ul>
+          <hr className="take-nav-divider" />
+          <button type="button" className="btn btn-primary btn-block" disabled={locked} onClick={openConfirm}>
+            최종 제출
+          </button>
         </nav>
 
         <section className="card take-question" aria-labelledby="question-content">
-          <p className="take-question-meta">
-            {current + 1}번 · {TYPE_LABEL[question.type] ?? question.type}
-          </p>
+          <div className="take-question-meta">
+            <p>
+              문항 {current + 1} / {questions.length}
+            </p>
+            <span className="take-question-type">{TYPE_LABEL[question.type] ?? question.type}</span>
+          </div>
           <h2 id="question-content" className="take-question-content">
             {question.content}
           </h2>
@@ -286,7 +339,6 @@ export default function ExamTakePage() {
                     disabled={locked}
                     onChange={() => answerCurrent(i, { immediate: true })}
                   />
-                  <span className="take-option-no">{i + 1}</span>
                   <span>{option}</span>
                 </label>
               ))}
@@ -308,27 +360,22 @@ export default function ExamTakePage() {
             <button type="button" className="btn btn-ghost" disabled={isFirst} onClick={() => setCurrent(current - 1)}>
               이전
             </button>
-            <button type="button" className="btn btn-ghost" disabled={isLast} onClick={() => setCurrent(current + 1)}>
+            <button type="button" className="btn btn-primary" disabled={isLast} onClick={() => setCurrent(current + 1)}>
               다음
             </button>
           </div>
         </section>
-      </div>
-
-      <div className="take-footer">
-        <button type="button" className="btn btn-primary" disabled={locked} onClick={openConfirm}>
-          최종 제출
-        </button>
-      </div>
+      </main>
 
       {confirming && !timeUp && (
         <Modal
           title="답안을 제출할까요?"
+          className="modal-submit"
           onClose={submitting ? undefined : closeConfirm}
           actions={
             <>
               <button type="button" className="btn btn-ghost" disabled={submitting} onClick={closeConfirm} autoFocus>
-                취소
+                계속 풀기
               </button>
               <button type="button" className="btn btn-primary" disabled={submitting} onClick={submitNow}>
                 {submitting ? "제출 중..." : "제출하기"}
@@ -336,24 +383,24 @@ export default function ExamTakePage() {
             </>
           }
         >
-          {questions.length > answeredCount ? (
-            <p>
-              답하지 않은 문항이 <strong className="modal-warn">{questions.length - answeredCount}개</strong> 있어요.
+          {unansweredNumbers.length > 0 ? (
+            <p className="modal-callout is-warn">
+              아직 답하지 않은 문항이 {unansweredNumbers.length}개 있어요. ({unansweredNumbers.map((n) => `${n}번`).join(", ")})
             </p>
           ) : (
-            <p>모든 문항에 답했어요.</p>
+            <p className="modal-callout is-ok">모든 문항에 답했어요.</p>
           )}
-          <p>제출한 뒤에는 답안을 고칠 수 없어요.</p>
+          <p>제출 후에는 답안을 수정할 수 없어요.</p>
           <ErrorMessage>{submitError}</ErrorMessage>
         </Modal>
       )}
 
       {timeUp && (
-        <Modal title="시험 시간이 끝났어요">
+        <Modal title="시험 시간이 끝났어요" className="modal-submit">
           <p>더 이상 답안을 고칠 수 없어요. 지금까지 작성한 답안을 제출하고 있어요.</p>
           <ErrorMessage>{submitError}</ErrorMessage>
         </Modal>
       )}
-    </main>
+    </>
   );
 }

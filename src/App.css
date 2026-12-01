@@ -17,6 +17,9 @@
   --success-bg: #e3f1ea;
   --danger: #c53030;
   --danger-bg: #fbe6e4;
+  --text-body: #55524f; /* 안내 본문 (범례·확인 창) */
+  --caution: #8f5b12; /* 연한 배경 위 "진행 중" 글자 (저장 중·인터넷 끊김) */
+  --caution-bg: #fbf0dc;
   --warning: #8a4b00;
   --warning-bg: #fff4e5;
   --radius: 10px;
@@ -931,118 +934,171 @@ textarea:focus {
   max-width: 520px;
 }
 
-/* 시험 응시 */
-.take {
-  max-width: 1080px;
-  margin: 0 auto;
-  padding: 24px 24px 40px;
-}
+/* 시험 응시 (피그마 "학생 - 시험 응시": 상단 바 72 + 오프라인 배너 44, 본문 1120 = 네비게이터 260 + 간격 20 + 문항 840) */
 .take-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 24px;
-  padding: 16px 24px;
-  border: 1px solid var(--border);
-  border-radius: 16px;
+  height: 72px;
+  padding: 0 40px;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--border);
   background: var(--surface);
+  line-height: 1.2; /* 피그마 글자 높이 (글자 크기 × 약 1.2) */
 }
-.take-title {
-  margin: 0;
-  color: var(--text);
-  font-size: 20px;
-  font-weight: 700;
-}
-.take-bar-side {
+.take-bar-main {
   display: flex;
   align-items: center;
   gap: 20px;
+  min-width: 0;
 }
+.take-bar-main .logo {
+  flex-shrink: 0;
+}
+.take-bar-divider {
+  flex-shrink: 0;
+  width: 1px;
+  height: 24px;
+  background: var(--border);
+}
+.take-title {
+  overflow: hidden;
+  margin: 0;
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.take-bar-side {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 16px;
+}
+
+/* 저장 상태 (피그마 Save Status) */
 .take-save {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   color: var(--muted);
   font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
 }
-.take-save.is-saved {
-  color: var(--primary);
-}
-.take-save.is-retrying,
+.take-save.is-saved,
+.take-save.is-saving,
 .take-save.is-failed {
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-weight: 700;
+}
+.take-save.is-saved {
+  background: var(--success-bg);
+  color: var(--success);
+}
+.take-save.is-saving {
+  background: var(--caution-bg);
+  color: var(--caution);
+}
+.take-save.is-failed {
+  background: var(--danger-bg);
   color: var(--danger);
 }
-.take-offline {
-  margin: -8px 0 24px;
-  padding: 12px 16px;
-  border-radius: var(--radius);
-  background: var(--warning-bg);
-  color: var(--warning);
-  font-size: 14px;
-  font-weight: 500;
-}
+
+/* 남은 시간 (진한 틸 상자) */
 .take-timer {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 10px;
   margin: 0;
+  padding: 8px 18px;
+  border-radius: var(--radius);
+  background: var(--primary-dark);
   white-space: nowrap;
 }
 .take-timer span {
-  color: var(--muted);
+  color: rgba(255, 255, 255, 0.75);
   font-size: 14px;
   font-weight: 500;
 }
 .take-timer strong {
-  color: var(--primary);
-  font-size: 28px;
-  font-weight: 900;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.take-body {
+
+/* 인터넷 끊김 배너 (상단 바 바로 아래 전체 폭) */
+.take-offline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 24px;
+  box-sizing: border-box;
+  background: var(--caution-bg);
+  color: var(--caution);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.take-offline img {
+  flex-shrink: 0;
+}
+
+.take {
   display: grid;
-  grid-template-columns: 200px 1fr;
-  gap: 24px;
+  grid-template-columns: 260px 1fr;
+  gap: 20px;
   align-items: start;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 32px 24px 48px;
+  line-height: 1.2;
 }
 
 /* 문항 네비게이터 */
-.take-nav {
+.card.take-nav {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 20px;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: var(--surface);
+  padding: 24px;
 }
-.take-progress {
+.take-nav-head h2 {
   margin: 0;
-  color: var(--muted);
-  font-size: 14px;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 700;
 }
-.take-progress strong {
-  color: var(--primary);
-  font-size: 18px;
+.take-nav-head p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
 }
 .take-nav-list {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(4, 44px);
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .take-nav-btn {
-  width: 100%;
-  aspect-ratio: 1;
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
+  width: 44px;
+  height: 44px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--text-sub);
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -1052,111 +1108,135 @@ textarea:focus {
   color: #fff;
 }
 .take-nav-btn.is-failed {
-  border: 2px solid var(--danger);
+  border-color: var(--danger);
   background: var(--danger-bg);
   color: var(--danger);
 }
+/* 지금 보고 있는 문항: 굵은 테두리 */
 .take-nav-btn[aria-current] {
-  outline: 3px solid rgba(36, 95, 115, 0.35);
-  outline-offset: 2px;
+  border-width: 3px;
+  border-color: var(--primary-dark);
+}
+.take-nav-btn.is-failed[aria-current] {
+  border-color: var(--danger);
 }
 .take-legend {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
+  flex-direction: column;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
-  color: var(--muted);
+  color: var(--text-body);
   font-size: 13px;
 }
 .take-legend li {
-  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .take-legend li::before {
   content: "";
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-right: 6px;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
   border: 1px solid var(--border-strong);
   border-radius: 3px;
-  vertical-align: -1px;
+  background: var(--surface);
 }
 .take-legend li.is-answered::before {
-  border-color: var(--primary);
+  border: 0;
   background: var(--primary);
 }
 .take-legend li.is-failed::before {
   border-color: var(--danger);
   background: var(--danger-bg);
 }
+.take-nav-divider {
+  width: 100%;
+  height: 1px;
+  margin: 0;
+  border: 0;
+  background: var(--border);
+}
 
 /* 문항 본문 */
-.take-question {
+.card.take-question {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 24px;
+  padding: 36px 40px;
 }
 .take-question-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.take-question-meta p {
   margin: 0;
   color: var(--primary);
   font-size: 14px;
   font-weight: 700;
 }
+.take-question-type {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--primary-bg);
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 500;
+}
 .take-question-content {
   margin: 0;
   color: var(--text);
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1.5;
+  font-size: 24px;
+  font-weight: 500;
 }
 .take-options {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 .take-option {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
   color: var(--text-sub);
-  font-size: 16px;
+  font-size: 17px;
   cursor: pointer;
 }
 .take-option:hover {
   background: var(--bg);
 }
 .take-option.is-selected {
-  border-color: var(--primary);
+  border: 2px solid var(--primary);
   background: var(--primary-bg);
   color: var(--primary-dark);
   font-weight: 500;
 }
+/* 라디오: 피그마 radio 아이콘(22px)을 그대로 그린다 */
 .take-option input {
-  width: 18px;
-  height: 18px;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
   margin: 0;
   padding: 0;
-  accent-color: var(--primary);
-}
-.take-option-no {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
+  border: 0;
   border-radius: 50%;
-  background: var(--bg);
-  font-size: 14px;
-  font-weight: 700;
+  background: url("./assets/icons/radio.svg") center / 22px 22px no-repeat;
+  appearance: none;
+  cursor: inherit;
 }
-.take-option.is-selected .take-option-no {
-  background: var(--primary);
-  color: #fff;
+.take-option input:checked {
+  background-image: url("./assets/icons/radio-on.svg");
+}
+.take-option input:focus-visible {
+  outline: 3px solid rgba(36, 95, 115, 0.35);
+  outline-offset: 2px;
 }
 .take-short {
   width: 100%;
@@ -1164,17 +1244,52 @@ textarea:focus {
 .take-move {
   display: flex;
   justify-content: space-between;
-  margin-top: 8px;
-}
-.take-footer {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 24px;
 }
 .take-short:disabled,
 .take-option:has(input:disabled) {
   background: var(--bg);
   cursor: not-allowed;
+}
+
+/* 응시 화면 확인 창 (피그마 Submit Modal: 너비 480, 버튼 반반) */
+.modal.modal-submit {
+  gap: 20px;
+  max-width: 480px;
+  padding: 36px 36px 32px;
+}
+.modal-submit .modal-title {
+  font-size: 24px;
+  line-height: 1.2;
+}
+.modal-submit .modal-body {
+  gap: 20px;
+  color: var(--text-body);
+  line-height: 1.2;
+}
+.modal-submit .modal-actions {
+  align-items: flex-start; /* 채운 버튼 43, 테두리 버튼 45 그대로 */
+  gap: 12px;
+  margin-top: 0;
+}
+/* 피그마 "딤드": 진한 틸 55% */
+.modal-backdrop:has(.modal-submit) {
+  background: rgba(25, 67, 80, 0.55);
+}
+.modal-submit .modal-actions .btn {
+  flex: 1;
+}
+.modal-callout {
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  font-weight: 500;
+}
+.modal-callout.is-warn {
+  background: var(--caution-bg);
+  color: var(--caution);
+}
+.modal-callout.is-ok {
+  background: var(--success-bg);
+  color: var(--success);
 }
 
 /* 확인 창 */
@@ -1406,12 +1521,18 @@ textarea:focus {
   .countdown-time {
     font-size: 64px;
   }
-  .take {
-    padding: 16px 16px 32px;
-  }
+  /* 응시 화면: 상단 바를 두 줄로, 네비게이터를 문항 위로 */
   .take-bar {
     flex-wrap: wrap;
+    height: auto;
     padding: 12px 16px;
+    row-gap: 10px;
+  }
+  .take-bar-main {
+    gap: 12px;
+  }
+  .take-title {
+    font-size: 16px;
   }
   .take-bar-side {
     width: 100%;
@@ -1420,19 +1541,27 @@ textarea:focus {
   .take-save {
     font-size: 13px;
   }
-  .take-title {
-    font-size: 17px;
-  }
   .take-timer strong {
-    font-size: 22px;
+    font-size: 20px;
   }
-  .take-body {
-    grid-template-columns: 1fr; /* 네비게이터를 본문 위로 */
+  .take-offline {
+    padding: 10px 16px;
+    justify-content: flex-start;
+  }
+  .take {
+    grid-template-columns: 1fr;
+    padding: 16px 16px 32px;
   }
   .take-nav-list {
     grid-template-columns: repeat(auto-fill, 44px);
   }
+  .card.take-question {
+    padding: 28px 20px;
+  }
   .take-question-content {
-    font-size: 19px;
+    font-size: 20px;
+  }
+  .modal.modal-submit {
+    padding: 28px 24px 24px;
   }
 }
